@@ -1,0 +1,32 @@
+{
+  "name": "hamburg-im-konjunktiv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run catalog && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node scripts/browser.mjs --offline",
+    "catalog": "node scripts/catalog.mjs",
+    "postcards": "node scripts/postcards.mjs --create",
+    "guide": "node scripts/gallery-shots.mjs && node scripts/gallery.mjs && npm run build",
+    "test:guide": "node scripts/check-guide.mjs",
+    "test:entry": "node scripts/check-entry.mjs",
+    "test:responsive": "node scripts/check-responsive.mjs",
+    "test:cameras": "node scripts/cameras.mjs",
+    "test:walks": "node scripts/walks.mjs",
+    "check:sources": "node scripts/sources.mjs",
+    "pack:offline": "python3 scripts/pack.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "lucide": "^1.93.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^8.4.4"
+  }
+}

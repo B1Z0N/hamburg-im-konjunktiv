@@ -1,0 +1,7 @@
+Hamburg im Konjunktiv
+
+Open Hamburg.html in a browser with WebGL 2.
+
+Drag to look around; WASD or arrow keys to move.
+Use Projects to explore designs and Compare to switch between city views.
+Choose English or Deutsch from the menu.

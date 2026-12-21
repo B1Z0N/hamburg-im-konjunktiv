@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172d36">
+  <meta name="referrer" content="no-referrer">
+  <title>Hamburg im Konjunktiv · Ein begehbarer Stadtatlas</title>
+  <link rel="icon" href="./mark.svg">
+</head>
+<body>
+  <main id="viewer">
+    <canvas id="scene" tabindex="0" aria-label="Hamburg in 3D. Ziehen zum Umschauen, WASD zum Bewegen, H für Hilfe."></canvas>
+    <div class="shade"></div>
+    <div id="divider" hidden>
+      <span class="handle"><i data-icon="drag"></i><span class="side-label today-label">Heute</span><span class="side-label design-label">Entwurf</span></span>
+      <input id="ratio" type="range" min="0" max="100" step=".1" value="50" aria-label="Anteil von Hamburg heute in Prozent">
+    </div>
+    <header>
+      <div class="brand"><img src="./mark.svg" alt="" width="47" height="47"><span>Hamburg<br><strong>im Konjunktiv</strong></span></div>
+      <button class="paper" id="menu" aria-expanded="false" aria-controls="options"><i data-icon="menu"></i> Menü</button>
+    </header>
+    <div class="popover" id="options" hidden>
+      <button id="favorites"><i data-icon="save"></i>Meine Blicke &amp; PNG</button>
+      <button id="full"><i data-icon="full"></i>Vollbild</button>
+      <button id="help"><i data-icon="help"></i>Steuerung &amp; Hilfe</button>
+      <button id="about"><i data-icon="info"></i>Über das Projekt</button>
+      <button id="language"><i data-icon="language"></i><span>English</span></button>
+      <button id="home"><i data-icon="home"></i>Zurück zum Elbufer</button>
+    </div>
+    <div id="context">
+      <div id="kicker"></div>
+      <button id="info" title="Über den Entwurf (I)"><h1 id="title"></h1><span class="more"><i data-icon="info"></i></span></button>
+      <div id="byline"></div>
+      <div id="keyhint" aria-label="W, A, S, D oder Pfeiltasten zum Bewegen. Maus ziehen zum Umsehen.">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Bewegen</span><span class="keyhint-separator">·</span><span>Maus ziehen zum Umsehen</span>
+      </div>
+    </div>
+    <div id="scene-controls">
+      <div id="variants" class="paper" role="group" aria-label="Wettbewerbsentwürfe" hidden></div>
+      <div id="tour" class="paper" hidden>
+        <button id="play" aria-label="Tour abspielen"></button>
+        <span id="routeTitle"></span>
+        <input id="distance" type="range" min="0" max="700" step="0.1" value="218" aria-label="Wegstrecke">
+        <span id="meters"></span>
+      </div>
+      <output id="message" aria-live="polite"></output>
+    </div>
+    <nav id="dock" aria-label="Stadt erkunden">
+      <button id="catalog" aria-haspopup="dialog"><i data-icon="grid"></i><span>Projekte</span></button>
+      <div id="compare" role="group" aria-label="Stadtzustand">
+        <button id="now">Heute</button>
+        <button id="split" aria-label="Vergleich" title="Vergleich mit verschiebbarer Trennlinie (V)"><i data-icon="split"></i><span>Vergleich</span></button>
+        <button id="future">Entwurf</button>
+      </div>
+      <button id="explore" aria-expanded="false" aria-controls="paths"><i data-icon="compass"></i>Erkunden</button>
+    </nav>
+    <div id="light" class="paper" role="group" aria-label="Tageszeit"></div>
+    <div class="popover" id="paths" hidden>
+      <div id="views"></div>
+      <button id="mode"></button>
+    </div>
+    <button id="credits" title="Geodaten und Lizenzen" aria-label="Geodaten und Lizenzen: OpenStreetMap und Landesbetrieb Geoinformation und Vermessung Hamburg">© OpenStreetMap · LGV (bearbeitet)</button>
+    <div id="stick" aria-label="Bewegen"><span></span></div>
+    <div id="loading"><img src="./mark.svg" width="70" alt=""><h2>Hamburg im Konjunktiv</h2><progress max="100" value="0"></progress><p>Das Stadtmodell wird geladen …</p></div>
+    <dialog id="panel" aria-labelledby="heading"><div id="sheet"></div></dialog>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
