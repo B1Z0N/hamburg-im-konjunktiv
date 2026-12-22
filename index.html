@@ -18,15 +18,18 @@
       <input id="ratio" type="range" min="0" max="100" step=".1" value="100" aria-label="Anteil des Entwurfs in Prozent">
     </div>
     <header>
-      <div class="brand"><img src="./mark.svg" alt="" width="47" height="47"><span>Hamburg<br><strong>im Konjunktiv</strong></span></div>
-      <div class="header-actions paper" role="toolbar" aria-label="Werkzeuge">
-        <button id="catalog" aria-label="Projekte" title="Projekte (P)" aria-haspopup="dialog"><i data-icon="grid"></i></button>
-        <button id="explore" aria-label="Erkunden" title="Erkunden" aria-expanded="false" aria-controls="paths"><i data-icon="compass"></i></button>
-        <button id="map-btn" aria-label="Karte" title="Karte (M)"><i data-icon="map"></i></button>
-        <span class="header-sep" aria-hidden="true"></span>
-        <button id="time-menu" aria-label="Tageszeit" title="Tageszeit" aria-expanded="false" aria-controls="light"><i data-icon="sun"></i></button>
-        <button id="language" aria-label="Sprache" title="Sprache" aria-expanded="false" aria-controls="languages"><i data-icon="language"></i></button>
-        <button id="menu" aria-label="Menü" title="Menü" aria-expanded="false" aria-controls="options"><i data-icon="menu"></i></button>
+      <button class="brand" id="brand-home" type="button" title="Zurück zum Elbufer"><img src="./mark.svg" alt="" width="47" height="47"><span>Hamburg<br><strong>im Konjunktiv</strong></span></button>
+      <div class="header-right">
+        <a class="portfolio-link paper" id="other-projects" href="/projects/"><span aria-hidden="true">←</span><span>Weitere Projekte ansehen</span></a>
+        <div class="header-actions paper" role="toolbar" aria-label="Werkzeuge">
+          <button id="catalog" aria-label="Projekte" title="Projekte (P)" aria-haspopup="dialog"><i data-icon="grid"></i></button>
+          <button id="explore" aria-label="Erkunden" title="Erkunden" aria-expanded="false" aria-controls="paths"><i data-icon="compass"></i></button>
+          <button id="map-btn" aria-label="Karte" title="Karte (M)"><i data-icon="map"></i></button>
+          <span class="header-sep" aria-hidden="true"></span>
+          <button id="time-menu" aria-label="Tageszeit" title="Tageszeit" aria-expanded="false" aria-controls="light"><i data-icon="sun"></i></button>
+          <button id="language" aria-label="Sprache" title="Sprache" aria-expanded="false" aria-controls="languages"><i data-icon="language"></i></button>
+          <button id="menu" aria-label="Menü" title="Menü" aria-expanded="false" aria-controls="options"><i data-icon="menu"></i></button>
+        </div>
       </div>
     </header>
     <div class="popover" id="options" hidden>

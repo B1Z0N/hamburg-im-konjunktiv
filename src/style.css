@@ -15,8 +15,11 @@ svg{display:block;flex-shrink:0}
 #scene:active{cursor:grabbing}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(242,246,242,.5),transparent 18%,transparent 62%,rgba(4,17,26,.17) 73%,rgba(3,14,23,.78))}
 header,#context,#credits,#stick,#message{position:absolute}
-header{left:var(--pad);right:var(--pad);top:var(--edge);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{left:var(--pad);right:var(--pad);top:var(--edge);display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 header>*{pointer-events:all}
+.header-right{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.portfolio-link{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;font-size:13px;font-weight:760;letter-spacing:-.1px;color:var(--accent);text-decoration:none;white-space:nowrap;transition:background .16s,color .16s,border-color .16s,scale .16s}
+.portfolio-link:active{scale:.97}
 .brand{font-family:var(--serif);font-size:19px;line-height:1.04;font-weight:520;letter-spacing:-.6px;gap:12px;text-align:left;color:#142833;text-shadow:0 1px 9px #fff9}
 .brand strong{font-size:26px;font-weight:650;letter-spacing:-1px}
 .brand img{border-radius:3px}
@@ -79,6 +82,8 @@ kbd{background:#e8e9e3;border:1px solid #d5dad6;padding:4px 7px;border-radius:6p
 @media (hover:hover){
   #info:hover .more,#sheet .row button:hover{color:#ff765a}
   #credits:hover,.textlink:hover,#sheet a:hover{text-decoration:underline}
+  .portfolio-link:hover{background:var(--accent);color:white;border-color:var(--accent)}
+  .brand:hover{opacity:.82}
 }
 @media(min-width:1121px){
   #context.long h1{font-size:clamp(34px,3.55vw,72px)}
@@ -97,6 +102,7 @@ kbd{background:#e8e9e3;border:1px solid #d5dad6;padding:4px 7px;border-radius:6p
 @media(max-width:720px){
   :root{--pad:16px;--edge:max(16px,env(safe-area-inset-top))}
   .brand{font-size:15px;gap:8px}.brand strong{font-size:21px}.brand img{width:39px;height:39px}
+  .header-right{gap:6px}.portfolio-link{height:40px;padding:0 12px;font-size:12px}
   .round{width:40px;height:40px}
   #message{top:calc(var(--edge) + 110px)}
   #context{bottom:calc(104px + env(safe-area-inset-bottom));max-width:calc(100% - 114px)}

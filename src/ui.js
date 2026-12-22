@@ -618,6 +618,8 @@ export function setupUI(state,viewer){
     active(new Set([4]))
     jump(4,1)
   }
+  if($('brand-home'))$('brand-home').onclick=()=>$('home').onclick()
+  if($('other-projects')&&location.protocol==='file:')$('other-projects').href='https://fedur.co/projects/'
   $('catalog').onclick=()=>catalog()
   $('map-btn').onclick=map
   $('favorites').onclick=()=>favorites()
