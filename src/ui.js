@@ -12,7 +12,7 @@ import {Menu,House,LayoutGrid,Compass,Bookmark,Camera,Trash2,CarFront,TrainFront
 import {installChart,nearestStudy} from './cartography.js'
 import {searchStudies} from './search.js'
 import {studies,numberOf as num,collectionIds,collectionGroups,collectionGroupOf,collectionCodeOf,methodOf,methods} from './catalog.js'
-import {tracks,presets,toggleSet,together,include,alternatives} from './model.js'
+import {tracks,presets,toggleSet,together,include,alternatives,googleMapsUrl} from './model.js'
 
 const icons={menu:Menu,grid:LayoutGrid,compass:Compass,home:House,save:Bookmark,camera:Camera,delete:Trash2,car:CarFront,train:TrainFront,play:Play,pause:Pause,drag:ChevronsLeftRight,prev:ChevronLeft,next:ChevronRight,layers:Layers,help:CircleHelp,full:Maximize,small:Minimize,sun:Sun,moon:Moon,sunset:Sunset,plus:Plus,minus:Minus,info:Info,fly:Plane,walk:Footprints,orbit:Rotate3d,shore:Ship,eye:Eye,cable:CableCar,link:ArrowUpRight,x:X,go:ArrowRight,map:MapIcon,pin:MapPin,move:Move,building:Building2,language:Languages}
 export const $=id=>document.getElementById(id)
@@ -287,8 +287,9 @@ export function setupUI(state,viewer){
     if(state.split)lastSplit=state.ratio
   }
   $('ratio').addEventListener('pointerup',()=>$('scene').focus({preventScroll:true}))
-  function jump(id,n){
+  async function jump(id,n){
     dismiss();close()
+    await viewer.ensureReady?.(id)
     if(!state.active.has(id) && (n===2||(id===25||id===28)&&n===3)){
       active(include(state.active.size?state.active:state.selection,id))
       notify(studyCopy(id).name+t(' eingeblendet',' enabled'))
@@ -450,9 +451,10 @@ export function setupUI(state,viewer){
     sheet.querySelector('[data-store]').onclick=()=>favorites(saved.remember(current)?'Blick in diesem Browser gemerkt.':'Nur in dieser Sitzung gespeichert.')
     sheet.querySelector('[data-image]').onclick=()=>{viewer.snapshot();close()}
     for(const b of sheet.querySelectorAll('[data-remove]'))b.onclick=()=>{saved.remove(+b.dataset.remove);favorites('Blick entfernt.')}
-    function recall(v){
+    async function recall(v){
       close();dismiss()
       sceneStory=null
+      await viewer.ensureReady?.(v.id,v.eye?.[0],v.eye?.[2])
       if(!restore(v,state,viewer))return notify('Dieser Blick kann nicht mehr geöffnet werden.')
       update()
     }
@@ -499,11 +501,13 @@ export function setupUI(state,viewer){
       </div>
       <small>© OpenStreetMap-Mitwirkende · ODbL 1.0</small>
       <p>${t('Wähle einen Entwurf oder einen freien Punkt. Ziehe zum Verschieben.','Select a design or any point on the map. Drag to move the map.')}</p>
+      <p><a class="textlink" href="${googleMapsUrl(viewer.camera.position.x,viewer.camera.position.z)}" target="_blank" rel="noopener noreferrer">${icon('pin',15)}${t('Standort in Google Maps öffnen')}${icon('link',14)}</a></p>
       `)
     panel.classList.add('browser')
-    installChart(sheet,state,viewer,discover,(x,z)=>{
+    installChart(sheet,state,viewer,discover,async(x,z)=>{
       close()
       state.id=nearestStudy(x,z,state.selection)
+      await viewer.ensureReady?.(0,x,z)
       viewer.nav.visit(x,z)
       viewer.focus(x,z)
       update()
@@ -512,7 +516,7 @@ export function setupUI(state,viewer){
     update()
   }
   panel.addEventListener('cancel',e=>{e.preventDefault();close()})
-  panel.addEventListener('click',e=>{
+  panel.addEventListener('click',async e=>{
     if(e.target===panel && e.clientX<panel.getBoundingClientRect().left)return close()
     const b=e.target.closest('button')?.dataset
     if(!b)return
@@ -522,6 +526,7 @@ export function setupUI(state,viewer){
     if(b.scene){
       const scene=panoramas.find(p=>p.hash===b.scene)
       close()
+      await viewer.ensureReady?.(scene.view.id,scene.view.eye?.[0],scene.view.eye?.[2])
       restore(scene.view,state,viewer)
       sceneStory=scene
       update()
@@ -618,8 +623,7 @@ export function setupUI(state,viewer){
     active(new Set([4]))
     jump(4,1)
   }
-  if($('brand-home'))$('brand-home').onclick=()=>$('home').onclick()
-  if($('other-projects')&&location.protocol==='file:')$('other-projects').href='https://fedur.co/projects/'
+  if($('other-projects')&&location.protocol==='file:')$('other-projects').href='https://fedur.co/'
   $('catalog').onclick=()=>catalog()
   $('map-btn').onclick=map
   $('favorites').onclick=()=>favorites()

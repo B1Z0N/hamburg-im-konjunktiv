@@ -41,9 +41,9 @@ export function footprintTile(walk,records,i,j){
 
 export function groundCover(tiles,walk,records,paving){
   const enabled=new Float32Array(64)
-  for(const {i,j,material} of tiles){
+  function attach({i,j,material}){
     const area=footprintTile(walk,records,i,j)
-    if(!area)continue
+    if(!area)return
     const {x0,z0,width,height,data}=area
     const mask=new T.DataTexture(data,width,height,T.RGFormat)
     mask.needsUpdate=true
@@ -77,9 +77,13 @@ export function groundCover(tiles,walk,records,paving){
         }
       `)
     }
+    material.needsUpdate=true
   }
+  for(const tile of tiles)attach(tile)
   const ids=new Set(records.map(r=>r[1]))
-  return active=>{
+  const update=active=>{
     for(const id of ids)enabled[id]=Number(replaced(id,active))
   }
+  update.attach=attach
+  return update
 }

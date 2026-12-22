@@ -9,6 +9,7 @@ import {panoramaFor} from './panoramas.js'
 import {restore} from './views.js'
 import {locationView,atlasPanels} from './links.js'
 import {regionAt} from './regions.js'
+import {presets} from './model.js'
 import {materials,pier} from './materials.js'
 import {city} from './city.js'
 import {atmosphere} from './atmosphere.js'
@@ -25,7 +26,7 @@ async function start(){
   const lean=matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<5
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.25,16500)
   const canvas=$('scene')
-  const renderer=new T.WebGLRenderer({canvas,antialias:!lean,powerPreference:lean?'low-power':'high-performance'})
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:lean?'default':'high-performance'})
   let contextLost=false
   let frameWidth=0,frameHeight=0
   canvas.addEventListener('webglcontextlost',event=>{
@@ -46,7 +47,7 @@ async function start(){
     camera.aspect=width/height
     camera.fov=Math.min(87,Math.max(51,2*Math.atan(Math.tan(Math.PI/6)/camera.aspect)*180/Math.PI))
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,lean?1.15:1.75,Math.sqrt((lean?1600000:3000000)/(width*height))))
+    renderer.setPixelRatio(Math.min(devicePixelRatio,lean?2:1.75,Math.sqrt((lean?2600000:3000000)/(width*height))))
     renderer.setSize(width,height,false)
   }
   size();window.addEventListener('resize',size)
@@ -56,7 +57,35 @@ async function start(){
   setProgress(6)
   const core=new T.Group()
   scene.add(core)
-  const [data]=await Promise.all([city(core,n=>setProgress(6+n*80),lean,scene,renderer),materials()])
+  const initialPanorama=panoramaFor(location.hash)
+  const initialLink=locationView(location.hash)
+  const initialId=initialPanorama?.id??initialLink?.id??4
+  const initialPos=initialPanorama?.eye??presets[initialId]?.[initialLink?.view??1]?.[2]??[-120,0,-510]
+  let streamTimer=0
+  const streamEl=$('stream-status')
+  const streamFill=streamEl?.querySelector('.stream-bar i')
+  const streamText=streamEl?.querySelector('.stream-text')
+  function onBgProgress(done,total){
+    if(!streamEl)return
+    if(done>=total){
+      if(streamFill)streamFill.style.width='100%'
+      streamEl.classList.add('done')
+      setTimeout(()=>{streamEl.hidden=true},400)
+      return
+    }
+    streamEl.hidden=false
+    streamEl.classList.remove('done')
+    const pct=Math.round(done/Math.max(1,total)*100)
+    if(streamFill)streamFill.style.width=pct+'%'
+    if(streamText)streamText.textContent=t('Stadtmodell')+' · '+pct+' %'
+  }
+  const [data]=await Promise.all([city(core,n=>setProgress(6+n*80),lean,scene,renderer,{
+    initialId,initialPos,onBgProgress,
+    onStream:()=>{
+      refreshBaseline=true
+      if(!streamTimer)streamTimer=setTimeout(()=>{streamTimer=0;renderer.shadowMap.needsUpdate=true},450)
+    }
+  }),materials()])
   if(contextLost)return
   pier(core)
   pontoons(core,data.map.docks,data.walk)
@@ -123,15 +152,37 @@ async function start(){
     renderer.render(scene,camera)
     renderer.setScissorTest(false)
   }
+  let spotToken=0
+  async function ensureReady(id,x,z){
+    const p=presets[id]?.[0]?.[2]||presets[id]?.[0]?.[1]
+    const tx=Number.isFinite(x)?x:(p?p[0]:-120)
+    const tz=Number.isFinite(z)?z:(p?p[2]:-510)
+    const pending=data.ensureAt?.(tx,tz,id)
+    if(!pending)return
+    const token=++spotToken
+    const overlay=$('spot-loading')
+    if(overlay){
+      const label=overlay.querySelector('p')
+      if(label)label.textContent=t('Ansicht wird geladen …')
+      overlay.hidden=false
+    }
+    try{await pending}finally{
+      if(token===spotToken&&overlay)overlay.hidden=true
+    }
+  }
   function snapshot(){render();exportImage(canvas,state,nav)}
-  const viewer={map:data.map,nav,camera,sync,focus,snapshot}
+  const viewer={map:data.map,nav,camera,sync,focus,snapshot,ensureReady}
   ui=setupUI(state,viewer)
-  function openView(){
+  async function openView(){
     ui.close()
     const panorama=panoramaFor(location.hash)
-    if(panorama&&restore(panorama,state,viewer)){ui.identify(location.hash);ui.update();return}
+    if(panorama){
+      await ensureReady(panorama.id,panorama.eye[0],panorama.eye[2])
+      if(restore(panorama,state,viewer)){ui.identify(location.hash);ui.update();return}
+    }
     const link=locationView(location.hash)
     const {id,view,design,split,time,ratio=split?.5:design?0:1}=link||locationView('#04-2')
+    await ensureReady(id)
     Object.assign(state,{id,view,split,time,ratio,variant:0,shut:false,lettering:null,active:new Set([id]),selection:new Set([id])})
     // Compose the viewpoint in the proposed world first. Turning off its floor
     // must keep the original eye height, even above water or inside a tunnel.
@@ -144,7 +195,7 @@ async function start(){
     else if(!link&&location.hash)ui.notify('Unbekannter Blickpunkt · Die Living Bridge ist geöffnet.')
   }
   window.addEventListener('hashchange',openView)
-  openView()
+  await openView()
   let prev=0,last=0,clock=0,shadowTime=0
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches
   function loop(now){
@@ -173,12 +224,8 @@ async function start(){
     if(now-last>65){ui.mapUpdate();last=now}
     render()
   }
-  // Pre-compile shaders for all projects behind the loading screen so the
-  // first Next/Previous click or camera pan never stalls on shader compilation.
-  const prevVis=new Map()
-  for(const [id,m] of models){prevVis.set(id,m.group.visible);m.group.visible=true}
+  // Compile shaders for the opening view behind #loading so first frame is instant.
   renderer.compile(scene,camera)
-  for(const [id,m] of models)m.group.visible=prevVis.get(id)
   if(import.meta.env.DEV)window.atlas={state,nav,camera,renderer,scene,models,data}
   renderer.render(scene,camera)
   setProgress(100)
