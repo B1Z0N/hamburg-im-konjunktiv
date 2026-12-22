@@ -23,7 +23,7 @@ try{
   await page.waitForSelector('#loading',{state:'hidden',timeout:3000})
   const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
   const tap=selector=>page.locator(selector).tap({timeout:5000})
-  if(english){await tap('#menu');await tap('#language')}
+  if(english){await tap('#language');await tap('[data-language="en"]')}
   async function check(selectors){
     const issues=await page.evaluate(selectors=>{
       const out=[]
@@ -31,11 +31,19 @@ try{
         const el=document.querySelector(selector)
         const r=el.getBoundingClientRect()
         const eps=1
+        if(selector==='#divider .handle'){
+          const center=r.x+r.width/2
+          if(Math.min(Math.abs(center),Math.abs(center-innerWidth))>eps)out.push('Slider endpoint is not centered on the edge')
+          const x=center<innerWidth/2?r.right-8:r.left+8
+          const hit=document.elementFromPoint(x,r.y+r.height/2)
+          if(!el.contains(hit))out.push('Visible half of slider is blocked')
+          continue
+        }
         if(r.width<1||r.height<1||r.x< -eps||r.y< -eps||r.right>innerWidth+eps||r.bottom>innerHeight+eps){out.push(selector+' outside viewport '+JSON.stringify(r.toJSON()));continue}
         const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
         if(!el.contains(hit))out.push(selector+' blocked by '+hit?.parentElement?.id+' '+hit?.outerHTML.slice(0,100)+' at '+JSON.stringify(r.toJSON()))
       }
-      for(const [a,b] of [['#context','#dock'],['#context','#light'],['#dock','#light'],['#credits','#light'],['.brand','#variants'],['#menu','#variants'],['.brand','#tour'],['#menu','#tour'],['#variants','#tour'],['#context','#variants'],['#context','#tour']]){
+      for(const [a,b] of [['#context','#dock'],['.brand','.header-actions'],['.brand','#variants'],['.header-actions','#variants'],['.brand','#tour'],['.header-actions','#tour'],['#variants','#tour'],['#context','#variants'],['#context','#tour']]){
         const x=document.querySelector(a).getBoundingClientRect(),y=document.querySelector(b).getBoundingClientRect()
         if(x.width&&x.height&&y.width&&y.height&&Math.min(x.right,y.right)>Math.max(x.left,y.left)+1&&Math.min(x.bottom,y.bottom)>Math.max(x.top,y.top)+1)out.push(a+' overlaps '+b)
       }
@@ -47,28 +55,35 @@ try{
     await page.setViewportSize({width,height});await settle()
     console.log(width+'×'+height)
     await page.screenshot({path:dir+'/checking.jpg',quality:90,type:'jpeg'})
-    await check(['#menu','#catalog','#now','#split','#future','#explore','#info','#play','#distance','[data-gate="0"]','[data-gate="1"]','#credits','[data-time="0"]','[data-time="1"]','[data-time="2"]'])
+    await check(['#map-btn','#menu','#language','#time-menu','#catalog','#now','#future','#explore','#info','#prev-project','#next-project','#play','#distance','[data-gate="0"]','[data-gate="1"]','#credits'])
     await tap('#menu')
     await check(['#favorites','#help'])
+    await tap('#time-menu')
+    await check(['[data-time="0"]','[data-time="1"]','[data-time="2"]'])
     await tap('[data-time="1"]')
+    await tap('#time-menu')
     await tap('[data-time="0"]')
     await tap('#explore')
     await check(['#views [data-index="0"]'])
-    await tap('#split');assert.ok(await page.locator('#divider').isVisible())
-    await tap('#future');assert.ok(await page.locator('#divider').isHidden())
+    await page.locator('#ratio').evaluate(el=>{el.value='50';el.dispatchEvent(new Event('input',{bubbles:true}))})
+    assert.equal(await page.locator('#divider').getAttribute('data-state'),'split')
+    await tap('#future');assert.equal(await page.locator('#ratio').inputValue(),'100')
+    await check(['#divider .handle'])
+    await tap('#now');assert.equal(await page.locator('#ratio').inputValue(),'0')
+    await check(['#divider .handle'])
+    await tap('#future')
     await tap('#catalog')
-    await check(['[data-close]','[data-tab="map"]','[data-tab="city"]','#query','#basis'])
+    await check(['[data-close]','[data-all]','#query','#basis'])
     if([768,834,1024].includes(width)){
       await page.screenshot({path:dir+'/'+width+'x'+height+'-projects.jpg',quality:90,type:'jpeg'})
-      await tap('[data-tab="map"]')
-      await check(['[data-close]','[data-tab="city"]'])
-      await tap('[data-tab="city"]')
-      // Scroll the project list, including to a control well below the fold.
       await page.locator('[data-info="32"]').scrollIntoViewIfNeeded()
       await tap('[data-info="32"]')
       await check(['[data-close]'])
       await tap('[data-return]')
     }
+    await tap('[data-close]')
+    await tap('#map-btn')
+    await check(['[data-close]','[data-region="all"]'])
     await tap('[data-close]')
     if([320,600,768,834,1024,1194,844,568].includes(width))await page.screenshot({path:dir+'/'+width+'x'+height+'.jpg',type:'jpeg',quality:90})
   }

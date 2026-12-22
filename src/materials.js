@@ -5,7 +5,7 @@ let pavingMaterial
 export const pavingTexture={value:null}
 export async function materials(){
   const loader=new T.TextureLoader()
-  const [stone,normals]=await Promise.all(['paving.jpg','paving-normal.jpg'].map(file=>
+  const [stone,normals]=await Promise.all(['paving.webp','paving-normal.webp'].map(file=>
     loader.loadAsync(window.localData?.[file] || import.meta.env.BASE_URL+'data/'+file)))
   for(const t of [stone,normals]){
     t.wrapS=t.wrapT=T.RepeatWrapping

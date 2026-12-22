@@ -12,6 +12,12 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 export function navigation(camera,canvas,grid,state,notify,update){
   let mode='orbit',anchor=vec(0,0,0),yaw=0,pitch=0,radius=1,tween=null
   let keys=new Set(), pointers=new Map(), pinch=null, joy=[0,0], suspended=false
+  const veil=document.getElementById('veil')
+  const setVeil=v=>{
+    if(!veil)return
+    if(v>.001)veil.dataset.time=String(state.time)
+    veil.style.opacity=v<=.001?'0':v.toFixed(3)
+  }
   const p=camera.position
   camera.rotation.order='YXZ'
   const floor=(x,z,y=p.y)=>floorAt(x,z,state.active,grid,y)
@@ -24,6 +30,7 @@ export function navigation(camera,canvas,grid,state,notify,update){
   }
   function stop(){
     tween=null
+    setVeil(0)
     if(mode==='orbit')radius=p.distanceTo(anchor)
   }
   function leaveTrack(){
@@ -96,12 +103,32 @@ export function navigation(camera,canvas,grid,state,notify,update){
     const targetYaw=Math.atan2(delta.x,-delta.z)
     const targetPitch=Math.atan2(delta.y,Math.hypot(delta.x,delta.z))
     anchor.copy(goal);radius=delta.length()
-    if(regionAt(p.x,p.z)!==regionAt(end.x,end.z))instant=true
-    const duration=instant||reduced?0:clamp(450+p.distanceTo(end)*.65,530,1550)
-    tween={start:performance.now(),duration,from:p.clone(),end,yaw,dy:shortest(targetYaw-yaw),pitch,dp:targetPitch-pitch,
-      arc:instant?0:clamp(p.distanceTo(end)*.22,0,190)}
+    const fromRegion=regionAt(p.x,p.z),toRegion=regionAt(end.x,end.z)
+    const cross=fromRegion!==toRegion&&!instant&&!reduced
+    const dist=p.distanceTo(end)
+    if(cross){
+      const fromBack=forward().multiplyScalar(-clamp(radius*.28,35,140))
+      const takeoff=p.clone().add(fromBack)
+      takeoff.y+=clamp(fromRegion===26?240:110,80,260)
+      const arrivalDir=delta.clone().normalize()
+      const arrivalDist=clamp(delta.length()*.38,55,220)
+      const arrival=end.clone().addScaledVector(arrivalDir,-arrivalDist)
+      arrival.y+=clamp(toRegion===26?220:95,65,240)
+      const arrivalDelta=goal.clone().sub(arrival)
+      const arrivalPitch=Math.atan2(arrivalDelta.y,Math.hypot(arrivalDelta.x,arrivalDelta.z))
+      tween={cross:true,start:performance.now(),duration:1060,
+        from:p.clone(),takeoff,fromYaw:yaw,fromPitch:pitch,
+        arrival,end,targetYaw,targetPitch,arrivalPitch}
+    }else{
+      const duration=instant||reduced?0:clamp(450+dist*.65,700,1550)
+      // Keep even same-plot swaps feeling alive with a subtle pull-back breath that settles on the exact framing.
+      const breath=duration&&dist<35?forward().multiplyScalar(-18).add(vec(0,7,0)):null
+      tween={cross:false,start:performance.now(),duration,from:p.clone(),end,yaw,dy:shortest(targetYaw-yaw),pitch,dp:targetPitch-pitch,
+        arc:instant?0:clamp(dist*.22,0,190),breath}
+    }
+    setVeil(0)
     setMode(targetMode)
-    if(!duration) tick(0,performance.now())
+    if(!tween.duration) tick(0,performance.now())
   }
   function changeWorld(){
     if(state.track){
@@ -238,11 +265,33 @@ export function navigation(camera,canvas,grid,state,notify,update){
     }
     if(tween) {
       const t=tween.duration?clamp((now-tween.start)/tween.duration,0,1):1
-      const f=t*t*(3-2*t)
-      p.lerpVectors(tween.from,tween.end,f)
-      p.y+=tween.arc*4*f*(1-f)
-      yaw=tween.yaw+tween.dy*f;pitch=tween.pitch+tween.dp*f
-      if(t>=1)tween=null
+      if(tween.cross){
+        const cut=.36
+        if(t<cut){
+          const u=t/cut
+          const e=u*u
+          p.lerpVectors(tween.from,tween.takeoff,e)
+          yaw=tween.fromYaw
+          pitch=tween.fromPitch-.08*e
+          setVeil(u*u*(3-2*u))
+        }else{
+          const u=(t-cut)/(1-cut)
+          const e=1-Math.pow(1-u,3)
+          p.lerpVectors(tween.arrival,tween.end,e)
+          yaw=tween.targetYaw
+          pitch=tween.arrivalPitch+(tween.targetPitch-tween.arrivalPitch)*e
+          const v=clamp(u/.72,0,1)
+          setVeil(1-v*v*(3-2*v))
+        }
+        if(t>=1){setVeil(0);tween=null}
+      }else{
+        const f=t*t*(3-2*t)
+        p.lerpVectors(tween.from,tween.end,f)
+        p.y+=tween.arc*4*f*(1-f)
+        if(tween.breath)p.addScaledVector(tween.breath,Math.sin(Math.PI*f))
+        yaw=tween.yaw+tween.dy*f;pitch=tween.pitch+tween.dp*f
+        if(t>=1)tween=null
+      }
     }
     yaw=shortest(yaw);apply()
   }

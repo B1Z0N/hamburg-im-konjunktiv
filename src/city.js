@@ -76,7 +76,7 @@ function facadeMaterial(night) {
   return mat
 }
 
-export async function city(scene,progress,lean,world=scene){
+export async function city(scene,progress,lean,world=scene,renderer=null){
   const areas=await (await get('regions.json')).json()
   const horizon=await (await get('horizon.json')).json()
   const outside=[]
@@ -106,7 +106,6 @@ export async function city(scene,progress,lean,world=scene){
   let done=0
   map.coreBuildings=map.buildings
   map.horizon=horizon.objects
-  function report(){progress(++done/(79+areas.length+horizon.strips.length+1))}
   async function texture(name){
     const t=await textureLoader.loadAsync(dataURL(name))
     if(lean&&Math.max(t.image.width,t.image.height)>1024){
@@ -118,20 +117,21 @@ export async function city(scene,progress,lean,world=scene){
       t.image=resized
       t.needsUpdate=true
     }
+    t.colorSpace=T.SRGBColorSpace
+    renderer?.initTexture(t)
     return t
   }
-  for(const task of addHorizon(scene,horizon,{binary,geometry,texture},lean))pending.push(async()=>{await task();report()})
+  for(const task of addHorizon(scene,horizon,{binary,geometry,texture},lean))pending.push(task)
   for(const area of areas){
     map.shore+=area.shore
     map.buildings+=area.buildings
     pending.push(async()=>{
       outside.push(await district(area,world,facades,{binary,geometry,texture},lean))
-      report()
     })
   }
   for(let i=-3;i<=1;i++) for(let j=-1;j<=1;j++){
     pending.push(async()=>{
-      const [uvs,map]=await Promise.all([binary('ground-'+i+'-'+j),texture('dop-'+i+'-'+j+'.jpg')])
+      const [uvs,map]=await Promise.all([binary('ground-'+i+'-'+j),texture('dop-'+i+'-'+j+'.webp')])
       const pos=new Float32Array(uvs.length*1.5)
       for(let k=0;k<uvs.length;k+=2){
         const x=uvs[k],z=uvs[k+1]
@@ -143,8 +143,6 @@ export async function city(scene,progress,lean,world=scene){
       g.setAttribute('uv',new T.BufferAttribute(uvs,2))
       map.colorSpace=T.SRGBColorSpace
       map.anisotropy=lean?2:8
-      // The sampled DGM includes a road over the tracks. Lower the two
-      // affected strips for the station study only. The deck is a separate mesh.
       if(i===0&&j>=0) {
         const adjusted=pos.slice()
         for(let v=0;v<pos.length;v+=3){
@@ -158,7 +156,6 @@ export async function city(scene,progress,lean,world=scene){
       if(g.morphAttributes.position)depotGround.push(ground)
       ground.receiveShadow=true
       scene.add(ground)
-      report()
     })
   }
   for(let i=-8;i<=1;i++) for(let j=-4;j<=1;j++){
@@ -184,49 +181,56 @@ export async function city(scene,progress,lean,world=scene){
         mesh.castShadow=mesh.receiveShadow=true
         existing(group).add(mesh)
       })
-      report()
     })
   }
-  pending.unshift(async()=>{
-    const bytes=await binary('details',Uint8Array)
-    const queue=[...details]
-    await Promise.all(Array.from({length:lean?1:3},async()=>{
-      while(queue.length){
-        const {id,jpg,count,offset}=queue.shift()
-        const geoData=new Float32Array(bytes.buffer.slice(offset+jpg,offset+jpg+count*20))
+  const detailGroups=new Map()
+  for(const d of details){
+    if(!detailGroups.has(d.chunk))detailGroups.set(d.chunk,[])
+    detailGroups.get(d.chunk).push(d)
+  }
+  for(const [chunk,list] of detailGroups){
+    pending.unshift(async()=>{
+      const bytes=await binary(chunk,Uint8Array)
+      for(const {id,webp,count,offset,bounds} of list){
+        const pad=(offset+webp)&1
+        const qgeo=new Uint16Array(bytes.buffer.slice(offset+webp+pad,offset+webp+pad+count*10))
+        const [minX,minY,minZ,sx,sy,sz,minU,minV,su,sv]=bounds
         const pos=new Float32Array(count*3),uv=new Float32Array(count*2)
         for(let i=0;i<count;i++){
-          pos.set(geoData.subarray(i*5,i*5+3),i*3)
-          uv.set(geoData.subarray(i*5+3,i*5+5),i*2)
+          const q=i*5
+          pos[i*3]=minX+qgeo[q]*sx
+          pos[i*3+1]=minY+qgeo[q+1]*sy
+          pos[i*3+2]=minZ+qgeo[q+2]*sz
+          uv[i*2]=minU+qgeo[q+3]*su
+          uv[i*2+1]=minV+qgeo[q+4]*sv
         }
         const g=geometry(pos)
         g.setAttribute('uv',new T.BufferAttribute(uv,2))
-        const src=URL.createObjectURL(new Blob([bytes.subarray(offset,offset+jpg)],{type:'image/jpeg'}))
+        const src=URL.createObjectURL(new Blob([bytes.subarray(offset,offset+webp)],{type:'image/webp'}))
         const image=new Image()
         image.src=src
         await image.decode()
         URL.revokeObjectURL(src)
         const canvas=document.createElement('canvas')
-        const scale=Math.min(1,(lean?1024:4096)/Math.max(image.width,image.height),Math.sqrt((lean?300000:3400000)/(image.width*image.height)))
+        const scale=Math.min(1,(lean?1024:2048)/Math.max(image.width,image.height),Math.sqrt((lean?300000:2600000)/(image.width*image.height)))
         canvas.width=Math.round(image.width*scale)
         canvas.height=Math.round(image.height*scale)
         canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
         const texture=new T.CanvasTexture(canvas)
         texture.colorSpace=T.SRGBColorSpace
         texture.anisotropy=lean?2:8
+        renderer?.initTexture(texture)
         const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map:texture,side:T.DoubleSide,emissiveMap:texture,emissive:0x9a9a9a}))
         mesh.castShadow=mesh.receiveShadow=true
         mesh.name=id
         existing(swap.get(id)).add(mesh)
       }
-    }))
-    report()
-  })
+    })
+  }
   let walk
   pending.push(async()=>{
     walk=await binary('walk',Uint8Array)
     if(walk.length!==60000000)throw new Error('Unvollständige Wegekarte')
-    report()
   })
   pending.push(async()=>{
     const q=await binary('quays')
@@ -266,7 +270,6 @@ export async function city(scene,progress,lean,world=scene){
       }
     }
     roads.forEach(k=>k.finish())
-    report()
   })
   pending.push(async()=>{
     const trees=await binary('trees')
@@ -287,9 +290,9 @@ export async function city(scene,progress,lean,world=scene){
       tree(batches.get(key),x,terrain(x,z),z,h,r,!lean && Math.hypot(x+110,z+510)<420)
     }
     for(const k of batches.values())k.finish()
-    report()
   })
-  await Promise.all(Array.from({length:lean?3:6},async()=>{while(pending.length)await pending.shift()()}))
+  const total=pending.length
+  await Promise.all(Array.from({length:lean?3:6},async()=>{while(pending.length){await pending.shift()();progress(++done/total)}}))
   const cover=groundCover(surfaces,walk,map.removed,pavingTexture)
   return {walk,map,update(active,time,here=0){
     cover(active)

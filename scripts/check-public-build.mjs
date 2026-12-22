@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 // A local static server simulates a project hosted in a subdirectory.
 // This smoke test has no public listening interface and uses no outside services.
 const root=resolve('dist')
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain','.md':'text/plain'}
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain','.md':'text/plain'}
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname
   if(!path.startsWith('/atlas/')){res.writeHead(404);res.end();return}

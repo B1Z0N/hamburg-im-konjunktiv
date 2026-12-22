@@ -23,7 +23,7 @@ for(const name of ['Projekte.md','Geodaten.md']){
 }
 const files={}
 for(const f of directory('dist/data')){
-  const type=f.endsWith('.jpg')?'image/jpeg':f.endsWith('.json')?'application/json':'application/octet-stream'
+  const type=f.endsWith('.webp')?'image/webp':f.endsWith('.jpg')?'image/jpeg':f.endsWith('.json')?'application/json':'application/octet-stream'
   files[f]=uri('data/'+f,type)
 }
 function contentPolicy(offline){

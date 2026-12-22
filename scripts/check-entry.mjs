@@ -24,6 +24,7 @@ try{
   await page.waitForSelector('#loading.done',{state:'attached',timeout:45000})
   await page.waitForTimeout(650)
   await snap('touch')
+  await tap('#time-menu')
   await tap('[data-time="1"]')
   assert.ok(await page.locator('[data-time="1"]').isDisabled())
   await tap('#explore')

@@ -13,7 +13,7 @@ export function capture(state,nav){
   const {mode,eye,target,yaw,pitch}=nav.pose()
   const lettering=state.lettering&&state.selection.has(13)?{lettering:[...state.lettering]}:{}
   return {id:state.id,...lettering,selection:[...state.selection],design:!!state.active.size,
-    variant:state.variant,shut:!!state.shut,time:state.time,split:state.split,ratio:short(state.ratio),view:state.view,
+    variant:state.variant,shut:!!state.shut,time:state.time,split:state.split,ratio:state.split?clamp(short(state.ratio),.00001,.99999):short(state.ratio),view:state.view,
     track:state.track?short(state.track.distance):null,mode,eye:eye.map(short),target:target.map(short),
     yaw:short(yaw),pitch:short(pitch)}
 }
@@ -42,7 +42,7 @@ export function valid(v){
     Number.isFinite(v.pitch)&&Math.abs(v.pitch)<1.6&&Number.isFinite(v.yaw)&&Math.abs(v.yaw)<100&&
     (v.shut===undefined||typeof v.shut==='boolean')&&
     (v.lettering===undefined||v.selection.includes(13)&&validWords(v.lettering))&&
-    Number.isFinite(v.ratio)&&v.ratio>=.02&&v.ratio<=.98&&
+    Number.isFinite(v.ratio)&&v.ratio>=0&&v.ratio<=1&&(!v.split||v.ratio>0&&v.ratio<1)&&
     (v.track===null||(Number.isFinite(v.track)&&v.track>=0&&(v.track<=tracks[v.id]?.length+.0001||earlierRide(v))))
 }
 

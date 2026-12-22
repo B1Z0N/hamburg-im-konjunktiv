@@ -79,11 +79,11 @@ export function exportImage(scene,state,nav){
   fade.addColorStop(0,'#05132400');fade.addColorStop(1,'#051324e6')
   ctx.fillStyle=fade;ctx.fillRect(0,h-font*9,w,font*9)
   if(state.split){
-    const x=state.ratio*w
+    const x=(1-state.ratio)*w
     ctx.fillStyle='#fffbec'
     ctx.fillRect(x-1,0,2,h-font*7)
     ctx.font=`bold ${font}px sans-serif`
-    for(const [label,px] of [['Heute',pad],['Entwurf',w-pad-font*4.68]]){
+    for(const [label,px] of [['Entwurf',pad],['Heute',w-pad-font*4.68]]){
       ctx.fillStyle='#0d2234b0'
       ctx.fillRect(px-.48*font,pad*.53,font*5.26,font*1.87)
       ctx.fillStyle='white';ctx.fillText(t(label),px,pad*1.6)

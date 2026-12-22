@@ -26,7 +26,7 @@ export async function district(area,scene,facades,{binary,geometry,texture},lean
   const prefix='region-'+id+'-'
   const [pt,wall,data,bits,wood,photo]=await Promise.all([
     binary(prefix+'ground'),binary(prefix+'banks'),binary(prefix+'city',Int16Array),
-    binary(prefix+'walk',Uint8Array),binary(prefix+'woods'),id===26?null:texture('region-'+id+'.jpg')
+    binary(prefix+'walk',Uint8Array),binary(prefix+'woods'),id===26?null:texture('region-'+id+'.webp')
   ])
   installRegion(area,bits)
   const group=new T.Group()

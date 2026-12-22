@@ -5,7 +5,7 @@ import {Kit} from './geometry.js'
 // in a separate frustum-cullable mesh. Never use these envelopes for walking.
 export function addHorizon(scene,info,{binary,geometry,texture},lean){
   const tasks=info.strips.map(([left,top,right,bottom],index)=>async()=>{
-    const [data,t]=await Promise.all([binary('horizon-'+index,Int16Array),texture('horizon-'+index+'.jpg')])
+    const [data,t]=await Promise.all([binary('horizon-'+index,Int16Array),texture('horizon-'+index+'.webp')])
     const pos=new Float32Array(data.length),uv=new Float32Array(data.length/3*2)
     for(let i=0,v=0;i<pos.length;i+=3,v+=2){
       const x=pos[i]=data[i]*.5,z=pos[i+2]=data[i+2]*.5

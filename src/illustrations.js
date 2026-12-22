@@ -2,24 +2,24 @@ import {t,locale,setLanguage,localize} from './i18n.js'
 import {studyCopy,sceneCopy} from './content.js'
 import {stops,cityScenes} from '../guide/stops.js'
 export function picture(no,side='entwurf'){
-  const file='guide-'+no+'-'+side+'.jpg'
+  const file='guide-'+no+'-'+side+'.webp'
   return window.localData?.[file]||import.meta.env.BASE_URL+'data/'+file
 }
 export function comparison(no){
   return `<div class="pair" style="--cut:50%">
-    <img alt="Entwurf" src="${picture(no)}"><img alt="Heute" src="${picture(no,'heute')}">
-    <span>Heute</span><span>Entwurf</span>
-    <input type="range" min="0" max="100" value="50" aria-label="Anteil von Hamburg heute in Prozent">
+    <img alt="Heute" src="${picture(no,'heute')}"><img alt="Entwurf" src="${picture(no)}">
+    <span>Entwurf</span><span>Heute</span>
+    <input type="range" min="0" max="100" value="50" aria-label="Anteil des Entwurfs in Prozent">
     </div><small class="picture-credit">Modellstudie · © OpenStreetMap-Mitwirkende · LGV (bearbeitet)</small>`
 }
 export function bindComparison(root){
   const range=root.querySelector('.pair input')
   range.oninput=()=>{
     range.parentNode.style.setProperty('--cut',range.value+'%')
-    range.setAttribute('aria-valuetext',range.value+' % '+t('Heute')+', '+(100-range.value)+' % '+t('Entwurf'))
-    const [today,design]=range.parentNode.querySelectorAll('span')
-    today.hidden=range.value<25
-    design.hidden=range.value>75
+    range.setAttribute('aria-valuetext',range.value+' % '+t('Entwurf')+', '+(100-range.value)+' % '+t('Heute'))
+    const [design,today]=range.parentNode.querySelectorAll('span')
+    design.hidden=range.value<25
+    today.hidden=range.value>75
   }
   range.oninput()
 }

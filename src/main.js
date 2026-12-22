@@ -21,7 +21,7 @@ import {exportImage} from './postcard.js'
 import {setupUI,$} from './ui.js'
 
 async function start(){
-  const state={id:4,variant:0,shut:false,lettering:null,active:new Set([4]),selection:new Set([4]),view:0,time:0,modal:false,split:false,ratio:.5}
+  const state={id:4,variant:0,shut:false,lettering:null,active:new Set([4]),selection:new Set([4]),view:0,time:0,modal:false,split:false,ratio:0}
   const lean=matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<5
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.25,16500)
   const canvas=$('scene')
@@ -56,7 +56,7 @@ async function start(){
   setProgress(6)
   const core=new T.Group()
   scene.add(core)
-  const [data]=await Promise.all([city(core,n=>setProgress(6+n*80),lean,scene),materials()])
+  const [data]=await Promise.all([city(core,n=>setProgress(6+n*80),lean,scene,renderer),materials()])
   if(contextLost)return
   pier(core)
   pontoons(core,data.map.docks,data.walk)
@@ -102,12 +102,14 @@ async function start(){
   const baseline=new Set()
   function render(){
     if(here!==regionAt(camera.position.x,camera.position.z))show(state.active)
+    const nextNear=nav.mode==='walk'?.35:Math.max(.45,Math.min(3.5,(camera.position.y-6)*.035))
+    if(Math.abs(camera.near-nextNear)>.05){camera.near=nextNear;camera.updateProjectionMatrix()}
     if(!state.split){renderer.render(scene,camera);return}
     const designShadow=sky.shadow.map
     const dirty=renderer.shadowMap.needsUpdate
-    const w=frameWidth,h=frameHeight,x=Math.round(state.ratio*w)
+    const w=frameWidth,h=frameHeight,x=Math.round((1-state.ratio)*w)
     renderer.setScissorTest(true)
-    renderer.setScissor(0,0,x,h)
+    renderer.setScissor(x,0,w-x,h)
     show(baseline)
     sky.shadow.map=baselineShadow
     renderer.shadowMap.needsUpdate=refreshBaseline
@@ -117,7 +119,7 @@ async function start(){
     sky.shadow.map=designShadow
     renderer.shadowMap.needsUpdate=dirty
     show(state.active)
-    renderer.setScissor(x,0,w-x,h)
+    renderer.setScissor(0,0,x,h)
     renderer.render(scene,camera)
     renderer.setScissorTest(false)
   }
@@ -129,7 +131,7 @@ async function start(){
     const panorama=panoramaFor(location.hash)
     if(panorama&&restore(panorama,state,viewer)){ui.identify(location.hash);ui.update();return}
     const link=locationView(location.hash)
-    const {id,view,design,split,time,ratio=.5}=link||locationView('#04-2-vergleich')
+    const {id,view,design,split,time,ratio=split?.5:design?0:1}=link||locationView('#04-2')
     Object.assign(state,{id,view,split,time,ratio,variant:0,shut:false,lettering:null,active:new Set([id]),selection:new Set([id])})
     // Compose the viewpoint in the proposed world first. Turning off its floor
     // must keep the original eye height, even above water or inside a tunnel.
@@ -171,7 +173,12 @@ async function start(){
     if(now-last>65){ui.mapUpdate();last=now}
     render()
   }
-  // Development-only inspection for the browser checks.
+  // Pre-compile shaders for all projects behind the loading screen so the
+  // first Next/Previous click or camera pan never stalls on shader compilation.
+  const prevVis=new Map()
+  for(const [id,m] of models){prevVis.set(id,m.group.visible);m.group.visible=true}
+  renderer.compile(scene,camera)
+  for(const [id,m] of models)m.group.visible=prevVis.get(id)
   if(import.meta.env.DEV)window.atlas={state,nav,camera,renderer,scene,models,data}
   renderer.render(scene,camera)
   setProgress(100)

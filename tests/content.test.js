@@ -125,19 +125,24 @@ test('the 60 source tiles only contain complete triangles with valid attribution
 })
 test('photographic replacements stay inside both the texture bundle and cadastral tiles',()=>{
   const details=json('details')
-  const bundle=data('details')
+  const chunks=new Map()
+  const cursors=new Map()
   const sizes=new Map()
-  let cursor=0
-  for(const {count,offset,jpg,entry:[start,n,x,z]} of details){
-    assert.equal(cursor,offset)
-    assert.equal(bundle.readUInt16BE(offset),0xffd8)
+  for(const {chunk,count,offset,webp,bounds,entry:[start,n,x,z]} of details){
+    if(!chunks.has(chunk)){chunks.set(chunk,data(chunk));cursors.set(chunk,0)}
+    const bundle=chunks.get(chunk)
+    assert.equal(cursors.get(chunk),offset)
+    assert.equal(bundle.subarray(offset,offset+4).toString('ascii'),'RIFF')
+    assert.equal(bundle.subarray(offset+8,offset+12).toString('ascii'),'WEBP')
     assert.equal(count%3,0)
-    cursor+=jpg+20*count
+    assert.equal(bounds.length,10)
+    const pad=(offset+webp)&1
+    cursors.set(chunk,offset+webp+pad+10*count)
     const name=`city_${x}_${z}`
     if(!sizes.has(name))sizes.set(name,data(name).length)
     assert.ok(start>=0&&n>0&&(start+n)*8<=sizes.get(name))
   }
-  assert.equal(cursor,bundle.length)
+  for(const [chunk,bundle] of chunks)assert.equal(cursors.get(chunk),bundle.length)
 })
 test('chapter one contains two independent locations and one shared book entry',async()=>{
   const {searchStudies}=await import('../src/search.js')

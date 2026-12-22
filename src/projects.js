@@ -42,16 +42,16 @@ export function science(scene){
   for(const [i,[l,h,base,top,d]] of blocks.entries()){
     const x=(l+h)*.5,w=h-l,y=(base+top)*.5,H=top-base
     const glass=[0,4,8,12,14,16,18].includes(i)
-    b.box(x,y,0,w,H,d,glass?0x374852:([0xc3bfb9,0xcac9c3,0xaaa79e,0xd4d0c6][i%4]),null,glass?'glass':'matte')
+    b.box(x,y,0,w,H-.04,d,glass?0x374852:([0xc3bfb9,0xcac9c3,0xaaa79e,0xd4d0c6][i%4]),null,glass?'glass':'matte')
     if(glass){
-      for(let j=0;j<w;j+=1.02)b.box(l+j,y,0,.105,H,d+.4,0xc5cacc)
-      for(let j=0;j<d;j+=1.02)b.box(x,y,j-d*.5,w+.37,H,.113,0xaaaead)
+      for(let j=0;j<w;j+=1.02)b.box(l+j,y,0,.12,H-.04,d+.4,0xc5cacc)
+      for(let j=0;j<d;j+=1.02)b.box(x,y,j-d*.5,w+.37,H-.04,.12,0xaaaead)
     }else{
-      for(let k=base+1.4;k<top;k+=1.4)b.box(x,k,0,w+.03,.045,d+.042,0x928e84)
+      for(let k=base+1.4;k<top;k+=1.4)b.box(x,k,0,w+.14,.08,d+.14,0x928e84)
       for(const s of [-1,1])for(let q=1;q<w;q+=2.9)
-        for(let k=base+.62;k<top;k+=1.4)b.box(l+q,k,s*d*.5,.065,.065,.07,0x756f65)
+        for(let k=base+.62;k<top;k+=1.4)b.box(l+q,k,s*(d*.5+.04),.09,.09,.12,0x756f65)
     }
-    b.box(x,top-.073,0,w+.1,.16,d+.08,0xdedbd4)
+    b.box(x,top-.08,0,w+.18,.18,d+.18,0xdedbd4)
   }
   for(const z of [-14.45,14.45]) {
     b.box(-2,14.35,z,21,1.1,.04,0xaacccd,null,'rail')

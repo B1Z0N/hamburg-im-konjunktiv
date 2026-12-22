@@ -83,7 +83,7 @@ export function atmosphere(scene,renderer,lean) {
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   const water=new Water(new T.PlaneGeometry(48000,48000),{
-    textureWidth:lean?480:1024,textureHeight:lean?300:640,
+    textureWidth:lean?384:768,textureHeight:lean?240:480,
     waterNormals:noiseTexture(),distortionScale:4.25,
     sunDirection:vec(0,1,0),waterColor:0x28616a,sunColor:0xffe6c6,fog:true
   })

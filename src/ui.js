@@ -8,13 +8,13 @@ import {provider,geodata} from './credits.js'
 import {capture,entries,restore,describe} from './views.js'
 import {stops,cityScenes} from '../guide/stops.js'
 import {picture,comparison,bindComparison} from './illustrations.js'
-import {Menu,House,LayoutGrid,Compass,Bookmark,Camera,Trash2,CarFront,TrainFront,Pause,Play,createElement,Columns2,ChevronsLeftRight,Layers,Maximize,Minimize,Sun,Moon,Sunset,Plus,Minus,Info,CircleHelp,Footprints,Plane,Rotate3d,Ship,Eye,CableCar,ArrowUpRight,X,ArrowRight,MapPin,Move,Building2,Languages} from 'lucide'
+import {Menu,House,LayoutGrid,Compass,Bookmark,Camera,Trash2,CarFront,TrainFront,Pause,Play,createElement,ChevronsLeftRight,ChevronLeft,ChevronRight,Layers,Maximize,Minimize,Sun,Moon,Sunset,Plus,Minus,Info,CircleHelp,Footprints,Plane,Rotate3d,Ship,Eye,CableCar,ArrowUpRight,X,ArrowRight,Map as MapIcon,MapPin,Move,Building2,Languages} from 'lucide'
 import {installChart,nearestStudy} from './cartography.js'
 import {searchStudies} from './search.js'
 import {studies,numberOf as num,collectionIds,collectionGroups,collectionGroupOf,collectionCodeOf,methodOf,methods} from './catalog.js'
 import {tracks,presets,toggleSet,together,include,alternatives} from './model.js'
 
-const icons={menu:Menu,grid:LayoutGrid,compass:Compass,home:House,save:Bookmark,camera:Camera,delete:Trash2,car:CarFront,train:TrainFront,play:Play,pause:Pause,split:Columns2,drag:ChevronsLeftRight,layers:Layers,help:CircleHelp,full:Maximize,small:Minimize,sun:Sun,moon:Moon,sunset:Sunset,plus:Plus,minus:Minus,info:Info,fly:Plane,walk:Footprints,orbit:Rotate3d,shore:Ship,eye:Eye,cable:CableCar,link:ArrowUpRight,x:X,go:ArrowRight,pin:MapPin,move:Move,building:Building2,language:Languages}
+const icons={menu:Menu,grid:LayoutGrid,compass:Compass,home:House,save:Bookmark,camera:Camera,delete:Trash2,car:CarFront,train:TrainFront,play:Play,pause:Pause,drag:ChevronsLeftRight,prev:ChevronLeft,next:ChevronRight,layers:Layers,help:CircleHelp,full:Maximize,small:Minimize,sun:Sun,moon:Moon,sunset:Sunset,plus:Plus,minus:Minus,info:Info,fly:Plane,walk:Footprints,orbit:Rotate3d,shore:Ship,eye:Eye,cable:CableCar,link:ArrowUpRight,x:X,go:ArrowRight,map:MapIcon,pin:MapPin,move:Move,building:Building2,language:Languages}
 export const $=id=>document.getElementById(id)
 function icon(name,size=19){
   const node=createElement(icons[name])
@@ -34,16 +34,18 @@ export function setupUI(state,viewer){
   function applyLanguage(){
     document.documentElement.lang=locale()
     document.title=t('Hamburg im Konjunktiv · Ein begehbarer Stadtatlas','Hamburg im Konjunktiv · Explore the city')
-    for(const selector of ['header','#options','#dock','#divider','#keyhint','#scene','#tour','#light','#credits','#stick','#loading']) {
+    for(const selector of ['header','#options','#dock','#divider','#keyhint','#scene','#tour','#light','#languages','#credits','#stick','#loading']) {
       const element=document.querySelector(selector)
       if(element)localize(element)
     }
-    $('language').querySelector('span').textContent=locale()==='de'?'English':'Deutsch'
+    for(const button of $('languages').children)button.setAttribute('aria-pressed',String(button.dataset.language===locale()))
     controlsId=0
   }
   applyLanguage()
-  $('language').onclick=()=>{
-    setLanguage(locale()==='de'?'en':'de')
+  $('languages').onclick=e=>{
+    const button=e.target.closest('[data-language]')
+    if(!button)return
+    setLanguage(button.dataset.language)
     applyLanguage()
     update()
   }
@@ -160,7 +162,8 @@ export function setupUI(state,viewer){
     $('title').textContent=copy.name
     $('context').classList.toggle('long',copy.name.length>15)
     $('kicker').textContent=copy.place
-    $('byline').textContent=sceneStory?studyCopy(id).name+' · '+project.year:project.year
+    const count=`${ids.indexOf(id)+1} / ${ids.length}`
+    $('byline').textContent=(sceneStory?studyCopy(id).name+' · ':'')+project.year+' · '+count
     $('variants').hidden=!project.variants&&!alternatives[id]&&id!==32&&id!==13
     $('variants').setAttribute('aria-label',id===32?'Stellung der Sperrtore':id===13?'Lichtfeld auf dem Spielbudenplatz':'Entwurfsvarianten')
     if(id===13){
@@ -178,19 +181,13 @@ export function setupUI(state,viewer){
     localize($('variants'))
     for(const b of $('variants').querySelectorAll('button[aria-pressed=true]:not([data-letter])'))b.disabled=state.active.has(id)
     $('info').setAttribute('aria-label',t('Informationen zu ','About ')+$('title').textContent)
-    for(const [key,on] of [['now',!state.active.size],['future',!!state.active.size&&!state.split]]){
-      pressed($(key),on)
-      $(key).disabled=on
-    }
-    pressed($('split'),state.split)
-    $('divider').hidden=!state.split
     updateRatio()
-    $('future').textContent=state.selection.size>1?t('Entwürfe','Designs')+' ('+state.selection.size+')':t('Entwurf')
     $('mode').innerHTML=icon(viewer.nav.mode==='fly'?'walk':'fly')+t(viewer.nav.mode==='fly'?'Auf den Boden wechseln':'Frei fliegen')
     for(const b of $('light').children){
       b.disabled=+b.dataset.time===state.time
       pressed(b,b.disabled)
     }
+    $('time-menu').innerHTML=icon(['sun','sunset','moon'][state.time],22)
     if(controlsId!==id){
       const names=['orbit','shore',id===31?'cable':id===24||id===25||id===27?'car':id===29||id===30?'train':[4,8,13,18,19,32,37,39].includes(id)?'walk':id===26?'shore':'building','eye']
       $('views').innerHTML=presets[id].map(([label],i)=>`<button data-index="${i}" ${i===2&&tracks[id]?'data-tour':''} title="${t(label)} (${i+1})">${icon(names[i],18)}${t(label)}</button>`).join('')
@@ -206,7 +203,14 @@ export function setupUI(state,viewer){
     }
     mapUpdate()
   }
-  function active(set){
+  let comparisonFrame=0,lastSplit=.5,comparisonTarget=null
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  function stopComparison(){
+    cancelAnimationFrame(comparisonFrame)
+    comparisonFrame=0;comparisonTarget=null
+  }
+  function active(set,fromComparison=false){
+    if(!fromComparison)stopComparison()
     if(set.has(alternatives[state.id])){
       state.id=alternatives[state.id];state.view=-1;viewer.focus()
     }
@@ -214,32 +218,73 @@ export function setupUI(state,viewer){
     else state.split=false
     state.active=set;viewer.sync();viewer.nav.changeWorld();update()
   }
+  function currentRatio(){
+    return state.split?state.ratio:state.active.size?0:1
+  }
+  function setRatio(value){
+    const ratio=Math.max(0,Math.min(1,value))
+    state.ratio=ratio
+    state.split=ratio>0&&ratio<1
+    if(ratio===1&&state.active.size)active(new Set(),true)
+    else if(ratio<1&&!state.active.size)active(new Set(state.selection),true)
+    else updateRatio()
+  }
+  function animateRatio(target){
+    const from=currentRatio()
+    stopComparison()
+    if(from===target||reduceMotion.matches){setRatio(target);return}
+    comparisonTarget=target
+    const start=performance.now(),duration=280+220*Math.abs(target-from)
+    function frame(now){
+      const progress=Math.min(1,(now-start)/duration)
+      // One easing curve drives both the scene boundary and the selected pill.
+      const eased=progress*progress*(3-2*progress)
+      setRatio(progress===1?target:from+(target-from)*eased)
+      if(progress<1)comparisonFrame=requestAnimationFrame(frame)
+      else{comparisonFrame=0;comparisonTarget=null}
+    }
+    comparisonFrame=requestAnimationFrame(frame)
+  }
   function compare(future){
-    if(state.split){
-      state.split=false
-      if(future){update();return}
-    }else if(future===!!state.active.size)return
-    active(future?new Set(state.selection):new Set())
-    if(!future && viewer.camera.position.y<0)notify('Heute · Unter der Wasseroberfläche')
-    if(future && !state.active.has(state.id))notify(t('Aktiv · ','Active · ')+[...state.active].map(id=>studyCopy(id).name).join(', '))
+    if(state.split&&!comparisonFrame)lastSplit=state.ratio
+    animateRatio(future?0:1)
   }
   function split(){
-    if(!state.active.size)active(new Set(state.selection))
-    state.split=!state.split
-    update()
+    if(state.split && !comparisonFrame){lastSplit=state.ratio;compare(true)}
+    else animateRatio(lastSplit)
   }
   function updateRatio(){
-    const percent=state.ratio*100
+    const ratio=currentRatio(),position=1-ratio,percent=position*100
     $('ratio').value=String(percent)
-    $('ratio').setAttribute('aria-valuetext',`${Math.round(percent)} % ${t('Heute')}, ${Math.round(100-percent)} % ${t('Entwurf')}`)
+    $('ratio').setAttribute('aria-valuetext',`${Math.round(percent)} % ${t('Entwurf')}, ${Math.round(100-percent)} % ${t('Heute')}`)
     $('viewer').style.setProperty('--divide',percent+'%')
+    $('viewer').style.setProperty('--ratio',ratio)
+    $('compare').style.setProperty('--selection-offset',percent+'%')
     $('divider').classList.toggle('near-left',percent<24)
     $('divider').classList.toggle('near-right',percent>76)
+    $('divider').dataset.state=state.split?'split':ratio===1?'today':'design'
+    pressed($('now'),ratio===1)
+    pressed($('future'),ratio===0)
   }
-  $('split').onclick=split
+  const handle=$('divider').querySelector('.handle')
+  handle.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return
+    stopComparison()
+    handle.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  })
+  handle.addEventListener('pointermove',event=>{
+    if(!handle.hasPointerCapture(event.pointerId))return
+    const {left,width}=$('viewer').getBoundingClientRect()
+    const position=(event.clientX-left)/width
+    setRatio(1-position)
+    if(state.split)lastSplit=state.ratio
+  })
+  handle.addEventListener('lostpointercapture',()=>$('scene').focus({preventScroll:true}))
   $('ratio').oninput=e=>{
-    state.ratio=Math.min(98,Math.max(2,+e.target.value))/100
-    updateRatio()
+    stopComparison()
+    setRatio(1-+e.target.value/100)
+    if(state.split)lastSplit=state.ratio
   }
   $('ratio').addEventListener('pointerup',()=>$('scene').focus({preventScroll:true}))
   function jump(id,n){
@@ -260,6 +305,18 @@ export function setupUI(state,viewer){
     active(new Set([id]))
     jump(id,stop.view)
   }
+  function stepProject(delta){
+    const idx=ids.indexOf(state.id)
+    const next=ids[(idx+delta+ids.length)%ids.length]
+    const stop=stops.find(s=>s.id===next)
+    state.split=false
+    state.ratio=0
+    state.variant=0
+    state.shut=false
+    state.lettering=null
+    active(new Set([next]))
+    jump(next,stop?stop.view:0)
+  }
   function select(id){
     if(!state.active.has(id))active(include(state.active.size?state.active:state.selection,id))
     jump(id,0)
@@ -269,6 +326,7 @@ export function setupUI(state,viewer){
     viewer.sync();update()
   }
   function close(){
+    stopComparison()
     hideMenus()
     if(!panel.open)return
     panel.close();state.modal=false;viewer.nav.clear();$('scene').focus({preventScroll:true})
@@ -303,23 +361,14 @@ export function setupUI(state,viewer){
     }).join('')
   }
   let lastCatalog=null
-  function browse(tab,body){
-    open('Hamburg im Konjunktiv','Projekte',`<div class="tabs" role="group" aria-label="Projekte">
-      ${[['discover','Entdecken'],['map','Karte'],['city','Meine Stadt']].map(([key,title])=>
-        `<button data-tab="${key}" aria-pressed="${tab===key}" ${tab===key?'disabled':''}>${title}</button>`).join('')}</div>${body}`)
-    panel.classList.add('browser')
-    for(const b of sheet.querySelectorAll('[data-tab]'))b.onclick=()=>b.dataset.tab==='map'?map():catalog(false,b.dataset.tab)
-  }
   function catalog(restore=false,section='discover'){
     const previous=restore===true?lastCatalog:null
     lastCatalog=null
-    const tab=previous?.tab||(section==='scenes'?'discover':section)
-    const city=tab==='city'
-    browse(tab,`<div class="filter-head">
+    open('Hamburg im Konjunktiv','Projekte',`<div class="filter-head">
       <input id="query" type="search" aria-label="Projekte durchsuchen" placeholder="Projekt suchen …">
       <div class="filter-options"><select id="basis" aria-label="Auswahl">
         <option value="">Alle Projekte</option>
-        ${city?'':'<option value="scenes">Stadtbilder</option>'}
+        <option value="scenes">Stadtbilder</option>
         <option value="routes">Mit geführter Tour</option>
         <optgroup label="Gebiete und Themen">${[...new Set(stops.map(s=>s.section))].map(t=>`<option value="topic:${t}">${t}</option>`).join('')}</optgroup>
         <optgroup label="Modellgrundlage">
@@ -327,34 +376,37 @@ export function setupUI(state,viewer){
         </optgroup>
       </select>
       <button class="textlink" data-clear hidden>Zurücksetzen</button></div></div>
-      ${city?`<p>Schalte Entwürfe am aktuellen Standort ein und aus. Ein Klick auf den Namen bringt dich zum Projekt und behält die übrige Auswahl.</p>
-        <div class="spread"><b id="activeCount"></b><button class="textlink" data-all></button></div>`:''}
-      <div id="models"></div>${city?'':'<div id="scenes"></div>'}`)
+      <div class="combine-bar"><b id="activeCount"></b><button class="combine-all" data-all></button></div>
+      <div id="models"></div><div id="scenes"></div>`)
+    panel.classList.add('browser')
     $('query').value=previous?.query||''
     $('basis').value=previous?.basis||(section==='scenes'?'scenes':'')
-    const card=(s,attr)=>{const copy=s.id?studyCopy(s.id):sceneCopy(s.hash.slice(7));return `<button class="tile" ${attr}>
+    const projectCard=s=>{const copy=studyCopy(s.id);return `<article class="tile card" data-current="${state.id===s.id}">
+      <button class="tile-open" data-discover="${s.id}">
+        <img loading="lazy" src="${picture(s.no)}" alt="">
+        <span>${s.code+' · '+s.year}</span><b>${copy.name}</b><small>${copy.place}</small>
+      </button>
+      <div class="tile-controls">
+        <button class="tile-info" data-info="${s.id}" aria-label="${t('Über ','About ')+copy.name}">${icon('info',16)}</button>
+        <button class="switch" role="switch" aria-checked="${state.active.has(s.id)}" aria-label="${copy.name+t(' einblenden',' show')}" data-toggle="${s.id}"></button>
+      </div></article>`}
+    const sceneCard=s=>{const copy=sceneCopy(s.hash.slice(7));return `<button class="tile" data-scene="${s.hash}">
       <img loading="lazy" src="${picture(s.no)}" alt="">
-      <span>${s.id?s.code+' · '+s.year:t('Stadtbild')}</span><b>${copy.name}</b><small>${copy.place}</small></button>`}
+      <span>${t('Stadtbild')}</span><b>${copy.name}</b><small>${copy.place}</small></button>`}
     function filter(){
       const q=$('query').value.trim(),type=$('basis').value
       const topic=type.startsWith('topic:')?type.slice(6):null
       const found=new Set(searchStudies(q,topic?'':type).filter(id=>!topic||collectionGroupOf(id).title===topic))
-      const list=collectionIds.filter(id=>found.has(id))
       sheet.querySelector('[data-clear]').hidden=!q&&!type
       const empty='<p>Keine Treffer. Versuche einen anderen Ort oder Namen.</p>'
-      if(city){
-        $('models').innerHTML=rows(list)||empty
-        localize($('models'))
-        updateSwitches()
-        return
-      }
       const scenes=cityScenes.filter(s=>(!type||type==='scenes')&&[s.place,s.name,s.description,...Object.values(sceneCopy(s.hash.slice(7)))].join(' ').toLowerCase().includes(q.toLowerCase()))
       $('models').innerHTML=collectionGroups.map(group=>{
         const matches=stops.filter(s=>group.ids.includes(s.id)&&found.has(s.id))
-        return matches.length?'<h3 class="collection-heading">'+group.title+'</h3>'+matches.map(s=>card(s,`data-discover="${s.id}"`)).join(''):''
+        return matches.length?'<h3 class="collection-heading">'+group.title+'</h3>'+matches.map(projectCard).join(''):''
       }).join('')||(!scenes.length?empty:'')
-      $('scenes').innerHTML=scenes.length?'<h3>Stadtbilder</h3>'+scenes.map(s=>card(s,`data-scene="${s.hash}"`)).join(''):''
+      $('scenes').innerHTML=scenes.length?'<h3>Stadtbilder</h3>'+scenes.map(sceneCard).join(''):''
       localize($('models'));localize($('scenes'))
+      updateSwitches()
       panel.scrollTop=0
     }
     $('basis').onchange=filter
@@ -362,12 +414,12 @@ export function setupUI(state,viewer){
     $('query').oninput=filter
     $('query').onkeydown=e=>{
       if(e.key==='Enter'){
-        const results=sheet.querySelectorAll('[data-discover],[data-select],[data-scene]')
+        const results=sheet.querySelectorAll('[data-discover],[data-scene]')
         if(results.length===1)results[0].click()
       }
     }
     $('models').addEventListener('click',e=>{
-      if(e.target.closest('[data-info]'))lastCatalog={tab,query:$('query').value,basis:$('basis').value,scroll:panel.scrollTop}
+      if(e.target.closest('[data-info]'))lastCatalog={query:$('query').value,basis:$('basis').value,scroll:panel.scrollTop}
     })
     filter()
     if(previous)panel.scrollTop=previous.scroll
@@ -377,7 +429,8 @@ export function setupUI(state,viewer){
   function updateSwitches(){
     sheet.querySelectorAll('[data-toggle]').forEach(el=>el.setAttribute('aria-checked',String(state.active.has(+el.dataset.toggle))))
     if($('activeCount'))$('activeCount').textContent=state.active.size?state.active.size+t(' eingeblendet',' enabled'):t('Hamburg heute')
-    sheet.querySelector('[data-all]').textContent=t(allOn()?'Alle ausblenden':'Alle kombinieren')
+    const all=sheet.querySelector('[data-all]')
+    if(all)all.textContent=t(allOn()?'Alle ausblenden':'Alle kombinieren')
   }
   function favorites(status=''){
     if(viewer.nav.transitioning){notify('Blickpunkt wird angeflogen …');return}
@@ -416,7 +469,7 @@ export function setupUI(state,viewer){
     for(const b of sheet.querySelectorAll('[data-recall]'))b.onclick=()=>recall(saved.list[+b.dataset.recall])
   }
   function help(){
-    const keys=[['Kamera drehen','Ziehen'],['Vor, zurück und seitwärts','W A S D / Pfeile'],['Schneller bewegen','Umschalt'],['Steigen und sinken','E / Q'],['Gehen oder fliegen','G'],['Näher oder weiter','Scrollen / + −'],['Heute oder Entwurf','Leertaste'],['Geteilte Ansicht','V'],['Tour starten oder anhalten','T'],['Blickpunkt wählen','1 – 4'],['Tageszeit','L'],['Eigene Blicke und PNG','B'],['Projekte und Karte','P / M'],['Projektinfo und Hilfe','I / H'],['Vollbild','F']]
+    const keys=[['Kamera drehen','Ziehen'],['Vor, zurück und seitwärts','W A S D / Pfeile'],['Schneller bewegen','Umschalt'],['Steigen und sinken','E / Q'],['Gehen oder fliegen','G'],['Näher oder weiter','Scrollen / + −'],['Heute oder Entwurf','Leertaste'],['Geteilte Ansicht','V'],['Vorheriger / nächster Entwurf','[ / ]'],['Tour starten oder anhalten','T'],['Blickpunkt wählen','1 – 4'],['Tageszeit','L'],['Eigene Blicke und PNG','B'],['Projekte und Karte','P / M'],['Projektinfo und Hilfe','I / H'],['Vollbild','F']]
     open('Stadt erkunden','Steuerung',`<p>${t('Wähle unter Projekte einen Entwurf oder kombiniere mehrere in Meine Stadt. Ziehe zum Umsehen.','Select a design under Projects or combine several in My city. Drag to look around.')}</p><p>${t('Auf Touchscreens bewegst du dich mit dem Steuerkreis. Zwei Finger ändern die Entfernung.','On touchscreens use the joystick to move. Pinch to zoom.')}</p>
     ${keys.map(([a,b])=>`<div class="key"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}
     <button class="primary" data-credits>Geodaten und Quellen ${icon('go')}</button>`)
@@ -437,7 +490,7 @@ export function setupUI(state,viewer){
     sheet.querySelector('[data-osm]').href=window.localData?.['hamburg-osm.json.gz']||import.meta.env.BASE_URL+'data/hamburg-osm.json.gz'
   }
   function map(){
-    browse('map',`<div class="map-areas" role="group" aria-label="Kartenausschnitt"></div><div class="map-lg">${mapSVG()}<span class="map-scale"></span></div>
+    open('Hamburg im Konjunktiv','Karte',`<div class="map-areas" role="group" aria-label="Kartenausschnitt"></div><div class="map-lg">${mapSVG()}<span class="map-scale"></span></div>
       <div class="map-actions">
         <button data-step="in" aria-label="Karte vergrößern">${icon('plus',17)}</button>
         <button data-step="out" aria-label="Karte verkleinern">${icon('minus',17)}</button>
@@ -447,6 +500,7 @@ export function setupUI(state,viewer){
       <small>© OpenStreetMap-Mitwirkende · ODbL 1.0</small>
       <p>${t('Wähle einen Entwurf oder einen freien Punkt. Ziehe zum Verschieben.','Select a design or any point on the map. Drag to move the map.')}</p>
       `)
+    panel.classList.add('browser')
     installChart(sheet,state,viewer,discover,(x,z)=>{
       close()
       state.id=nearestStudy(x,z,state.selection)
@@ -515,7 +569,7 @@ export function setupUI(state,viewer){
     active(include(state.active.size?state.active:state.selection,11))
     notify(studies[11].variants[state.variant])
   }
-  const menus=[['menu','options'],['explore','paths']]
+  const menus=[['menu','options'],['explore','paths'],['time-menu','light'],['language','languages']]
   function hideMenus(){
     for(const [button,body] of menus){
       $(body).hidden=true
@@ -537,10 +591,10 @@ export function setupUI(state,viewer){
     })
   }
   document.addEventListener('pointerdown',e=>{
-    if(!e.target.closest('.popover,#menu,#explore'))hideMenus()
+    if(!e.target.closest('.popover,#menu,#explore,#time-menu,#language'))hideMenus()
   })
   document.addEventListener('focusin',e=>{
-    if(!e.target.closest('.popover,#menu,#explore'))hideMenus()
+    if(!e.target.closest('.popover,#menu,#explore,#time-menu,#language'))hideMenus()
   })
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||panel.open)return
@@ -557,12 +611,15 @@ export function setupUI(state,viewer){
     bindComparison(sheet)
   }
   $('info').onclick=story
+  $('prev-project').onclick=()=>stepProject(-1)
+  $('next-project').onclick=()=>stepProject(1)
   $('home').onclick=()=>{
-    state.id=4;state.time=0;state.split=true;state.ratio=.5;state.selection=new Set([4])
+    state.id=4;state.time=0;state.split=false;state.ratio=0;state.selection=new Set([4])
     active(new Set([4]))
     jump(4,1)
   }
   $('catalog').onclick=()=>catalog()
+  $('map-btn').onclick=map
   $('favorites').onclick=()=>favorites()
   $('credits').onclick=credits
   $('about').onclick=credits
@@ -585,7 +642,7 @@ export function setupUI(state,viewer){
       }
       $('play').onclick()
     }
-    const actions={b:()=>favorites(),' ':()=>compare(!state.active.size),t:play,v:split,l:time,m:map,p:()=>catalog(),h:help,i:story,g:$('mode').onclick,f:$('full').onclick,'+':()=>viewer.nav.zoom(1),'=':()=>viewer.nav.zoom(1),'-':()=>viewer.nav.zoom(-1)}
+    const actions={b:()=>favorites(),' ':()=>compare(comparisonTarget===1||comparisonTarget===null&&!state.active.size),'[':()=>stepProject(-1),']':()=>stepProject(1),t:play,v:split,l:time,m:map,p:()=>catalog(),h:help,i:story,g:$('mode').onclick,f:$('full').onclick,'+':()=>viewer.nav.zoom(1),'=':()=>viewer.nav.zoom(1),'-':()=>viewer.nav.zoom(-1)}
     if(actions[k] && Object.hasOwn(actions,k)){
       if(k===' ' && e.target.matches('button:focus-visible'))return
       hideMenus()

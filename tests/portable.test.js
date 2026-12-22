@@ -36,9 +36,13 @@ test('an original exported PNG transports the view, references and attribution',
 })
 test('malformed scene data and conflicting proposals cannot be restored',()=>{
   for(const patch of [{id:34},{eye:[0,0,Infinity]},{selection:[4,4]},{selection:[1,21]},{selection:[4,22,23]},{selection:[16,37]},{selection:[2,39]},
-     {track:7000},{design:false},{shut:'true'},{time:3},{variant:-1},{pitch:90},{ratio:2},{view:4}]){
+     {track:7000},{design:false},{shut:'true'},{time:3},{variant:-1},{pitch:90},{ratio:2},{ratio:0},{ratio:1},{view:4}]){
     assert.ok(!valid({...view,...patch}))
   }
+})
+test('complete comparison endpoints can be saved and restored',()=>{
+  assert.ok(valid({...view,split:false,design:true,ratio:0}))
+  assert.ok(valid({...view,split:false,design:false,ratio:1}))
 })
 test('each public entry opens its own study and camera, including both sites in chapter one',()=>{
   const hashes=new Set()
