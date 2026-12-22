@@ -629,6 +629,7 @@ export function setupUI(state,viewer){
   $('favorites').onclick=()=>favorites()
   $('credits').onclick=credits
   $('about').onclick=credits
+  if($('github'))$('github').onclick=()=>{hideMenus();window.open('https://github.com/B1Z0N/hamburg-im-konjunktiv','_blank','noopener,noreferrer')}
   $('help').onclick=help
   $('light').onclick=e=>{const b=e.target.closest('button');if(b)time(+b.dataset.time)}
   $('mode').onclick=()=>viewer.nav.toggleMode()
