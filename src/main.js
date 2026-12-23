@@ -91,10 +91,14 @@ async function start(){
   pontoons(core,data.map.docks,data.walk)
   reeperbahn(core)
   const quay=grasbrookQuay(core)
-  const models=projects(scene,data.map)
+  const models=projects(scene,data.map,(id,m)=>{
+    m.day?.(state.time)
+    m.variant?.(state.variant)
+    if(id===13)m.write(state.lettering)
+    if(id===32)m.tick(false)
+    if(id===26)m.tick()
+  })
   const boats=harbour(core)
-  models.get(32).tick(false)
-  models.get(26).tick()
   setProgress(92)
   let ui
   const nav=navigation(camera,canvas,data.walk,state,msg=>ui?.notify(msg),()=>ui?.update())
@@ -109,19 +113,21 @@ async function start(){
   function show(set){
     here=regionAt(camera.position.x,camera.position.z)
     core.visible=!here
-    for(const [id,m] of models)m.group.visible=set.has(id)&&(here?here===id:![18,26,32].includes(id))
+    for(const id of set)models.ensure(id)
+    for(const [id,m] of models.loaded())m.group.visible=set.has(id)&&(here?here===id:![18,26,32].includes(id))
     quay.visible=!set.has(23)
-    models.get(4).section(set)
+    models.peek(4)?.section(set)
     sky.section(set,camera)
     data.update(set,state.time,here)
   }
   function sync(){
     refreshBaseline=true
-    for(const [id,m] of models){
+    for(const id of state.active)models.ensure(id)
+    for(const [id,m] of models.loaded()){
       m.day?.(state.time)
       m.variant?.(state.variant)
     }
-    models.get(13).write(state.lettering)
+    models.peek(13)?.write(state.lettering)
     afterDark.value=[0,.17,1][state.time]
     sky.day(state.time)
     show(state.active)

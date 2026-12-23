@@ -113,16 +113,66 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
     map.shore+=area.shore
     map.buildings+=area.buildings
   }
+  async function decodeTexture(blob,maxDim,maxPixels){
+    if(typeof createImageBitmap==='function'){
+      try{
+        const bmp=await createImageBitmap(blob,{imageOrientation:'flipY'})
+        const scale=Math.min(1,maxDim/Math.max(bmp.width,bmp.height),maxPixels?Math.sqrt(maxPixels/(bmp.width*bmp.height)):1)
+        let finalBmp=bmp
+        if(scale<1){
+          const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale))
+          try{
+            const resized=await createImageBitmap(bmp,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'})
+            if(resized.width===w&&resized.height===h){bmp.close();finalBmp=resized}
+            else{resized.close();finalBmp=null}
+          }catch{finalBmp=null}
+          if(!finalBmp){
+            const canvas=document.createElement('canvas')
+            canvas.width=w;canvas.height=h
+            canvas.getContext('2d').drawImage(bmp,0,0,w,h)
+            bmp.close()
+            const tex=new T.CanvasTexture(canvas)
+            tex.flipY=false
+            return tex
+          }
+        }
+        const tex=new T.Texture(finalBmp)
+        tex.flipY=false
+        tex.needsUpdate=true
+        return tex
+      }catch{}
+    }
+    const src=URL.createObjectURL(blob)
+    const image=new Image()
+    image.src=src
+    await image.decode()
+    URL.revokeObjectURL(src)
+    const scale=Math.min(1,maxDim/Math.max(image.width,image.height),maxPixels?Math.sqrt(maxPixels/(image.width*image.height)):1)
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(image.width*scale))
+    canvas.height=Math.max(1,Math.round(image.height*scale))
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+    return new T.CanvasTexture(canvas)
+  }
   async function texture(name){
-    const t=await textureLoader.loadAsync(dataURL(name))
-    if(lean&&Math.max(t.image.width,t.image.height)>1024){
-      const resized=document.createElement('canvas')
-      const scale=1024/Math.max(t.image.width,t.image.height)
-      resized.width=Math.round(t.image.width*scale)
-      resized.height=Math.round(t.image.height*scale)
-      resized.getContext('2d').drawImage(t.image,0,0,resized.width,resized.height)
-      t.image=resized
-      t.needsUpdate=true
+    let t
+    if(lean&&typeof createImageBitmap==='function'){
+      try{
+        const blob=await (await get(name)).blob()
+        t=await decodeTexture(blob,1024,0)
+      }catch{}
+    }
+    if(!t){
+      t=await textureLoader.loadAsync(dataURL(name))
+      if(lean&&Math.max(t.image.width,t.image.height)>1024){
+        const resized=document.createElement('canvas')
+        const scale=1024/Math.max(t.image.width,t.image.height)
+        resized.width=Math.round(t.image.width*scale)
+        resized.height=Math.round(t.image.height*scale)
+        resized.getContext('2d').drawImage(t.image,0,0,resized.width,resized.height)
+        t.image=resized
+        t.needsUpdate=true
+      }
     }
     t.colorSpace=T.SRGBColorSpace
     if(!lean)renderer?.initTexture(t)
@@ -148,7 +198,7 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
     return task.finished
   }
   // Helper: which tile keys cover a world coordinate (x, z) and optional project id
-  function keysForSpot(x,z,id=0){
+  function keysForSpot(x,z,id=0,tight=true){
     const keys=[]
     const reg=[18,26,32].includes(id)?id:regionAt(x,z)
     if(reg){
@@ -156,7 +206,7 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
       return keys
     }
     const gi=Math.floor(x/2000)+1,gj=Math.floor(-z/2000)
-    for(const di of [0,-1,1])for(const dj of [0,-1,1]){
+    for(const di of tight?[0]:[0,-1,1])for(const dj of tight?[0]:[0,-1,1]){
       if(di!==0&&dj!==0)continue
       const k=`dop:${gi+di}:${gj+dj}`
       if(!tasks.has(k))continue
@@ -170,8 +220,10 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
     for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
       const ck=`city:${ci+di}:${cj+dj}`
       if(tasks.has(ck))keys.push(ck)
-      const dk=`details:${ci+di}:${cj+dj}`
-      if(tasks.has(dk))keys.push(dk)
+      if(!tight||(di===0&&dj===0)){
+        const dk=`details:${ci+di}:${cj+dj}`
+        if(tasks.has(dk))keys.push(dk)
+      }
     }
     return keys
   }
@@ -281,28 +333,7 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
         const g=geometry(pos)
         g.setAttribute('uv',new T.BufferAttribute(uv,2))
         const blob=new Blob([bytes.subarray(offset,offset+webp)],{type:'image/webp'})
-        let tex
-        if(!lean&&typeof createImageBitmap==='function'){
-          try{
-            const bmp=await createImageBitmap(blob,{imageOrientation:'flipY'})
-            tex=new T.Texture(bmp)
-            tex.flipY=false
-            tex.needsUpdate=true
-          }catch{}
-        }
-        if(!tex){
-          const src=URL.createObjectURL(blob)
-          const image=new Image()
-          image.src=src
-          await image.decode()
-          URL.revokeObjectURL(src)
-          const canvas=document.createElement('canvas')
-          const scale=Math.min(1,(lean?768:2048)/Math.max(image.width,image.height),Math.sqrt((lean?260000:2600000)/(image.width*image.height)))
-          canvas.width=Math.round(image.width*scale)
-          canvas.height=Math.round(image.height*scale)
-          canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
-          tex=new T.CanvasTexture(canvas)
-        }
+        const tex=await decodeTexture(blob,lean?768:2048,lean?260000:2600000)
         tex.colorSpace=T.SRGBColorSpace
         tex.anisotropy=lean?2:8
         if(!lean)renderer?.initTexture(tex)
@@ -399,7 +430,7 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
   for(const k of stage1Keys)stage1.push(()=>execute(tasks.get(k)))
   let done=0
   const totalStage1=stage1.length
-  await Promise.all(Array.from({length:lean?3:6},async()=>{
+  await Promise.all(Array.from({length:lean?5:6},async()=>{
     while(stage1.length){await stage1.shift()();progress(++done/totalStage1)}
   }))
   cover=groundCover(surfaces,walk,map.removed,pavingTexture)

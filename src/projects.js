@@ -61,6 +61,24 @@ export function science(scene){
   for(let i=0;i<20;i++)person(b,-40+r()*80,.3,18+r()*6,r)
   return {group:b.finish()}
 }
-export function projects(scene,map){
-  return new Map([[39,sonnPlan(scene)],[37,fishMarket(scene)],[36,kehrwieder(scene)],[32,barrier(scene)],[26,seaport(scene)],[18,estate(scene)],[3,entry(scene)],[21,fair(scene)],[2,sonninhof(scene)],[7,spitaler(scene)],[10,environment(scene)],[17,cityWest(scene)],[8,kunsthalle(scene)],[9,spiegel(scene)],[12,wave(scene)],[16,tchibo(scene)],[19,strand(scene)],[27,crossing(scene)],[1,chicago(scene,map)],[4,bridge(scene)],[5,science(scene)],[6,publishing(scene)],[11,media(scene)],[13,spiel(scene)],[14,domplatz(scene)],[15,cityHof(scene)],[20,burchard(scene)],[22,olympia(scene)],[23,campus(scene)],[24,viaduct(scene)],[25,elbtunnel(scene)],[28,garage(scene)],[29,transrapid(scene)],[30,stadtbahn(scene)],[31,cable(scene)]])
+export function projects(scene,map,onBuild=null){
+  const factories=new Map([[39,()=>sonnPlan(scene)],[37,()=>fishMarket(scene)],[36,()=>kehrwieder(scene)],[32,()=>barrier(scene)],[26,()=>seaport(scene)],[18,()=>estate(scene)],[3,()=>entry(scene)],[21,()=>fair(scene)],[2,()=>sonninhof(scene)],[7,()=>spitaler(scene)],[10,()=>environment(scene)],[17,()=>cityWest(scene)],[8,()=>kunsthalle(scene)],[9,()=>spiegel(scene)],[12,()=>wave(scene)],[16,()=>tchibo(scene)],[19,()=>strand(scene)],[27,()=>crossing(scene)],[1,()=>chicago(scene,map)],[4,()=>bridge(scene)],[5,()=>science(scene)],[6,()=>publishing(scene)],[11,()=>media(scene)],[13,()=>spiel(scene)],[14,()=>domplatz(scene)],[15,()=>cityHof(scene)],[20,()=>burchard(scene)],[22,()=>olympia(scene)],[23,()=>campus(scene)],[24,()=>viaduct(scene)],[25,()=>elbtunnel(scene)],[28,()=>garage(scene)],[29,()=>transrapid(scene)],[30,()=>stadtbahn(scene)],[31,()=>cable(scene)]])
+  const built=new Map()
+  function get(id){
+    if(built.has(id))return built.get(id)
+    const make=factories.get(id)
+    if(!make)return undefined
+    const model=make()
+    built.set(id,model)
+    onBuild?.(id,model)
+    return model
+  }
+  return {
+    get,
+    ensure:get,
+    peek:id=>built.get(id),
+    has:id=>factories.has(id),
+    loaded:()=>built.entries(),
+    [Symbol.iterator]:()=>built.entries()
+  }
 }
