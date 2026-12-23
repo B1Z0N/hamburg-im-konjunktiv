@@ -158,7 +158,7 @@ async function start(){
     renderer.render(scene,camera)
     renderer.setScissorTest(false)
   }
-  let spotToken=0
+  let spotToken=0,spotShowTimer=0,spotHideTimer=0
   async function ensureReady(id,x,z){
     const p=presets[id]?.[0]?.[2]||presets[id]?.[0]?.[1]
     const tx=Number.isFinite(x)?x:(p?p[0]:-120)
@@ -166,14 +166,34 @@ async function start(){
     const pending=data.ensureAt?.(tx,tz,id)
     if(!pending)return
     const token=++spotToken
+    clearTimeout(spotShowTimer);clearTimeout(spotHideTimer)
     const overlay=$('spot-loading')
+    let shownAt=0
     if(overlay){
       const label=overlay.querySelector('p')
       if(label)label.textContent=t('Ansicht wird geladen …')
-      overlay.hidden=false
+      spotShowTimer=setTimeout(()=>{
+        if(token!==spotToken)return
+        shownAt=performance.now()
+        overlay.hidden=false
+        requestAnimationFrame(()=>{if(token===spotToken)overlay.classList.add('show')})
+      },180)
     }
     try{await pending}finally{
-      if(token===spotToken&&overlay)overlay.hidden=true
+      clearTimeout(spotShowTimer)
+      if(token===spotToken&&overlay){
+        if(!shownAt){
+          overlay.classList.remove('show')
+          overlay.hidden=true
+        }else{
+          const wait=Math.max(0,220-(performance.now()-shownAt))
+          spotHideTimer=setTimeout(()=>{
+            if(token!==spotToken)return
+            overlay.classList.remove('show')
+            spotHideTimer=setTimeout(()=>{if(token===spotToken)overlay.hidden=true},200)
+          },wait)
+        }
+      }
     }
   }
   function snapshot(){render();exportImage(canvas,state,nav)}
