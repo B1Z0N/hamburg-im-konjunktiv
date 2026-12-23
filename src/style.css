@@ -155,8 +155,8 @@ kbd{background:#e8e9e3;border:1px solid #d5dad6;padding:4px 7px;border-radius:6p
 #divider:before{content:'';width:2px;inset-block:0}
 .handle{left:var(--divide,100%);top:calc(50% - 24px);height:48px;width:48px;border-radius:50%;display:grid;place-items:center}
 .handle svg{width:24px;height:24px}
-#ratio{appearance:none;position:absolute;inset:calc(50% - 24px) auto auto 0;margin:0;height:48px;width:100%;background:none;pointer-events:none}
-#ratio::-webkit-slider-thumb{appearance:none;width:48px;height:48px;pointer-events:none;background:transparent;cursor:ew-resize;touch-action:none}
+#ratio{-webkit-appearance:none;appearance:none;position:absolute;inset:calc(50% - 24px) auto auto 0;margin:0;height:48px;width:100%;background:none;opacity:0;pointer-events:none}
+#ratio::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:48px;height:48px;pointer-events:none;background:transparent;border:none;box-shadow:none;opacity:0;cursor:ew-resize;touch-action:none}
 #ratio::-moz-range-thumb{width:48px;height:48px;border:none;pointer-events:none;background:transparent;cursor:ew-resize;touch-action:none}
 #ratio:focus-visible{outline:none}
 #divider:has(:focus-visible) .handle{outline:3px solid var(--accent)}
