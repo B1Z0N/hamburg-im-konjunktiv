@@ -26,7 +26,7 @@ async function start(){
   const lean=matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<5
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.25,16500)
   const canvas=$('scene')
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:lean?'default':'high-performance'})
+  const renderer=new T.WebGLRenderer({canvas,antialias:!lean,powerPreference:lean?'low-power':'high-performance'})
   let contextLost=false
   let frameWidth=0,frameHeight=0
   canvas.addEventListener('webglcontextlost',event=>{
@@ -47,7 +47,7 @@ async function start(){
     camera.aspect=width/height
     camera.fov=Math.min(87,Math.max(51,2*Math.atan(Math.tan(Math.PI/6)/camera.aspect)*180/Math.PI))
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,lean?2:1.75,Math.sqrt((lean?2600000:3000000)/(width*height))))
+    renderer.setPixelRatio(Math.min(devicePixelRatio,lean?1.65:1.75,Math.sqrt((lean?1600000:3000000)/(width*height))))
     renderer.setSize(width,height,false)
   }
   size();window.addEventListener('resize',size)

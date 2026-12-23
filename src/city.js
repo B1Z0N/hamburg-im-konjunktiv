@@ -115,9 +115,9 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
   }
   async function texture(name){
     const t=await textureLoader.loadAsync(dataURL(name))
-    if(lean&&Math.max(t.image.width,t.image.height)>1536){
+    if(lean&&Math.max(t.image.width,t.image.height)>1024){
       const resized=document.createElement('canvas')
-      const scale=1536/Math.max(t.image.width,t.image.height)
+      const scale=1024/Math.max(t.image.width,t.image.height)
       resized.width=Math.round(t.image.width*scale)
       resized.height=Math.round(t.image.height*scale)
       resized.getContext('2d').drawImage(t.image,0,0,resized.width,resized.height)
@@ -125,7 +125,7 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
       t.needsUpdate=true
     }
     t.colorSpace=T.SRGBColorSpace
-    renderer?.initTexture(t)
+    if(!lean)renderer?.initTexture(t)
     return t
   }
   // Persistent task registry: every tile/region/horizon is registered once and never dropped.
@@ -297,15 +297,15 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
           await image.decode()
           URL.revokeObjectURL(src)
           const canvas=document.createElement('canvas')
-          const scale=Math.min(1,(lean?1536:2048)/Math.max(image.width,image.height),Math.sqrt((lean?900000:2600000)/(image.width*image.height)))
+          const scale=Math.min(1,(lean?768:2048)/Math.max(image.width,image.height),Math.sqrt((lean?260000:2600000)/(image.width*image.height)))
           canvas.width=Math.round(image.width*scale)
           canvas.height=Math.round(image.height*scale)
           canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
           tex=new T.CanvasTexture(canvas)
         }
         tex.colorSpace=T.SRGBColorSpace
-        tex.anisotropy=lean?4:8
-        renderer?.initTexture(tex)
+        tex.anisotropy=lean?2:8
+        if(!lean)renderer?.initTexture(tex)
         const mesh=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissiveMap:tex,emissive:0x9a9a9a}))
         mesh.castShadow=mesh.receiveShadow=true
         mesh.name=id
@@ -403,8 +403,9 @@ export async function city(scene,progress,lean,world=scene,renderer=null,opts={}
     while(stage1.length){await stage1.shift()();progress(++done/totalStage1)}
   }))
   cover=groundCover(surfaces,walk,map.removed,pavingTexture)
-  // Stage 2: populate priority-ordered background queue with all remaining tasks
-  const remaining=[...tasks.values()].filter(t=>!t.done).sort((a,b)=>a.priority-b.priority)
+  // Stage 2: populate priority-ordered background queue with remaining tasks.
+  // On mobile (lean), keep outlying regions (18, 26, 32) strictly on-demand to stay well under iOS Safari's RAM limit.
+  const remaining=[...tasks.values()].filter(t=>!t.done&&(!lean||!t.key.startsWith('region:'))).sort((a,b)=>a.priority-b.priority)
   queue.push(...remaining)
   bgTotal=remaining.length
   bgDone=0
